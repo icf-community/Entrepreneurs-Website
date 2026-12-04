@@ -251,6 +251,19 @@ export default function LoginClient() {
     setError, setIsLoading, setForgotSent, setResendCooldown, refreshTurnstile,
   });
 
+  // The bot challenge for the auth send-endpoints. Each view places it
+  // directly above the button that spends its token (send, submit, resend):
+  // it used to sit once under the whole card, below the fold on a laptop or
+  // phone, so "complete the challenge below" pointed at nothing visible.
+  // One element, so one widget; the key remounts it for a fresh single-use
+  // token after each send. Renders nothing unless the public site key is set.
+  const captcha =
+    turnstileConfigured && track !== null ? (
+      <div className="flex justify-center">
+        <TurnstileWidget key={turnstileNonce} onToken={setTurnstileToken} />
+      </div>
+    ) : null;
+
   return (
     // No background of its own: the atmosphere is the night behind every page. (overflow-x-clip, not -hidden: a hidden overflow is a scroll
     // container, and the mark's `sticky` would then stick to this box instead of the screen.)
@@ -316,17 +329,8 @@ export default function LoginClient() {
                 onForgot={handleForgotPassword}
                 onForgotReset={exitForgot}
                 onBack={backToChooser}
+                captcha={captcha}
               />
-
-              {/* Bot challenge for the auth send-endpoints. One widget for every
-                  sub-view (request / resend / forgot); remounts via key to mint a
-                  fresh single-use token after each send. Renders nothing unless
-                  the public site key is set. */}
-              {turnstileConfigured && track !== null && (
-                <div className="flex justify-center">
-                  <TurnstileWidget key={turnstileNonce} onToken={setTurnstileToken} />
-                </div>
-              )}
 
               {/* Toggle */}
               <div className="border-t border-border-subtle pt-5 text-center">
@@ -429,6 +433,7 @@ function AuthCardBody({
   onStudentVerify, onStudentSubmit, onStudentResend,
   onAlumVerify, onAlumSubmit, onAlumResend,
   onGoogle, onForgot, onForgotReset, onBack,
+  captcha,
 }: {
   mode: Mode; track: Track | null;
   role: Role; setRole: (v: Role) => void;
@@ -455,6 +460,8 @@ function AuthCardBody({
   onForgot: () => void;
   onForgotReset: () => void;
   onBack: () => void;
+  /** The bot challenge, to be placed directly above the button that spends its token. */
+  captcha: React.ReactNode;
 }) {
   if (track === null) {
     return <Chooser mode={mode} onPick={onPickTrack} />;
@@ -477,6 +484,7 @@ function AuthCardBody({
         onSubmit={onStudentSubmit}
         onResend={onStudentResend}
         onBack={onBack}
+        captcha={captcha}
       />
     );
   }
@@ -504,6 +512,7 @@ function AuthCardBody({
       onForgot={onForgot}
       onForgotReset={onForgotReset}
       onBack={onBack}
+      captcha={captcha}
     />
   );
 }
@@ -653,7 +662,7 @@ function FlowHead({
 // user types the 6-digit code; onVerify runs the flow-specific verifyOtp.
 function CodeEntryPanel({
   mode, email, code, setCode, verifying, verifyError,
-  resendCooldown, isLoading, onVerify, onResend, onBack, showGoogleHint,
+  resendCooldown, isLoading, onVerify, onResend, onBack, showGoogleHint, captcha,
 }: {
   mode: Mode;
   email: string;
@@ -663,6 +672,8 @@ function CodeEntryPanel({
   onVerify: (e: React.FormEvent) => void;
   onResend: () => void;
   onBack: () => void;
+  /** The bot challenge: resending needs a fresh token, since the first was spent sending this code. */
+  captcha: React.ReactNode;
   /** Alum signup only: GoTrue's anti-enumeration design shows this same panel,
    *  with no code ever sent, for an address that already has a Google-only
    *  account — nothing else on this screen says so. */
@@ -724,6 +735,7 @@ function CodeEntryPanel({
             No code arriving? Signed up with Google before? Use <span className="text-text-secondary">Continue with Google</span> instead.
           </p>
         )}
+        {captcha}
         <Button type="button" variant="quiet" size="sm" onClick={onResend} disabled={!canResend}>
           {isLoading
             ? "Resending…"
@@ -745,7 +757,7 @@ function StudentMagicLinkFlow({
   emailSent, isLoading, resendCooldown,
   tcAgreed, setTcAgreed,
   code, setCode, verifying, verifyError,
-  onVerify, onSubmit, onResend, onBack,
+  onVerify, onSubmit, onResend, onBack, captcha,
 }: {
   mode: Mode;
   firstName: string; setFirstName: (v: string) => void;
@@ -761,6 +773,7 @@ function StudentMagicLinkFlow({
   onSubmit: (e: React.FormEvent) => void;
   onResend: () => void;
   onBack: () => void;
+  captcha: React.ReactNode;
 }) {
   if (emailSent) {
     return (
@@ -771,6 +784,7 @@ function StudentMagicLinkFlow({
         verifying={verifying} verifyError={verifyError}
         resendCooldown={resendCooldown} isLoading={isLoading}
         onVerify={onVerify} onResend={onResend} onBack={onBack}
+        captcha={captcha}
       />
     );
   }
@@ -806,6 +820,8 @@ function StudentMagicLinkFlow({
         <SignupDisclosures agreed={tcAgreed} onChange={setTcAgreed} />
       )}
 
+      {captcha}
+
       <Button
         type="submit"
         loading={isLoading}
@@ -834,7 +850,7 @@ function AlumForm({
   tcAgreed, setTcAgreed,
   forgotSent,
   code, setCode, verifying, verifyError, onVerify,
-  onSubmit, onResend, onGoogle, onForgot, onForgotReset, onBack,
+  onSubmit, onResend, onGoogle, onForgot, onForgotReset, onBack, captcha,
 }: {
   mode: Mode;
   /** The affiliation being declared. Signup only — sign-in doesn't care
@@ -859,6 +875,7 @@ function AlumForm({
   onForgot: () => void;
   onForgotReset: () => void;
   onBack: () => void;
+  captcha: React.ReactNode;
 }) {
   const [forgotView, setForgotView] = useState(false);
 
@@ -875,6 +892,7 @@ function AlumForm({
         resendCooldown={resendCooldown} isLoading={isLoading}
         onVerify={onVerify} onResend={onResend} onBack={onBack}
         showGoogleHint={mode === "signup"}
+        captcha={captcha}
       />
     );
   }
@@ -890,6 +908,7 @@ function AlumForm({
         forgotSent={forgotSent}
         onForgot={onForgot}
         onBack={backToSignIn}
+        captcha={captcha}
       />
     );
   }
@@ -949,6 +968,8 @@ function AlumForm({
         <SignupDisclosures agreed={tcAgreed} onChange={setTcAgreed} />
       )}
 
+      {captcha}
+
       <Button
         type="submit"
         loading={isLoading}
@@ -965,13 +986,14 @@ function AlumForm({
 
 /* ── Password-recovery sub-view ───────────────────────────────────── */
 function ForgotPasswordFlow({
-  email, setEmail, resendCooldown, isLoading, forgotSent, onForgot, onBack,
+  email, setEmail, resendCooldown, isLoading, forgotSent, onForgot, onBack, captcha,
 }: {
   email: string; setEmail: (v: string) => void;
   resendCooldown: number; isLoading: boolean;
   forgotSent: boolean;
   onForgot: () => void;
   onBack: () => void;
+  captcha: React.ReactNode;
 }) {
   if (forgotSent) {
     const canSend = resendCooldown <= 0 && !isLoading;
@@ -989,6 +1011,7 @@ function ForgotPasswordFlow({
           <p className="text-small text-text-muted">
             The link expires in 30 minutes. Open it in the same browser you&apos;re using now.
           </p>
+          {captcha}
           <Button type="button" variant="quiet" size="sm" onClick={onForgot} disabled={!canSend}>
             {isLoading
               ? "Resending…"
@@ -1020,6 +1043,7 @@ function ForgotPasswordFlow({
           onChange={(e) => setEmail(e.target.value)}
         />
       </Field>
+      {captcha}
       <Button
         type="submit"
         loading={isLoading}
