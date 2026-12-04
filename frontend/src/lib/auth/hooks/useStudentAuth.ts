@@ -38,10 +38,18 @@ export function useStudentAuth(p: Params) {
   // Imperial students verify via emailed link. We validate the domain
   // client-side and the DB trigger re-checks (defence in depth — see
   // migration 20260529000001).
-  const sendStudentVerificationEmail = async (): Promise<string | null> => {
+  //
+  // `tokenSpent` says whether the captcha token went out with a request. A
+  // token is single-use, so only then does the widget need a fresh one; a
+  // validation error or a missing token must leave it alone. Resetting after
+  // those threw away a good token and restarted a challenge that was still
+  // running, so a quick second click met the same "complete the challenge"
+  // error again, with a widget that was starting over each time.
+  const sendStudentVerificationEmail = async (): Promise<{ error: string | null; tokenSpent: boolean }> => {
+    const refused = (error: string) => ({ error, tokenSpent: false });
     const trimmedEmail = p.email.trim().toLowerCase();
     if (!trimmedEmail || !isImperialEmail(trimmedEmail)) {
-      return "Please use your Imperial email address (@imperial.ac.uk or @ic.ac.uk).";
+      return refused("Please use your Imperial email address (@imperial.ac.uk or @ic.ac.uk).");
     }
 
     let signupData: Record<string, string | boolean> | undefined;
@@ -49,16 +57,16 @@ export function useStudentAuth(p: Params) {
       const trimmedFirst = cleanName(p.firstName);
       const trimmedSurname = cleanName(p.surname);
       if (!trimmedFirst || !trimmedSurname) {
-        return "First name and surname are required.";
+        return refused("First name and surname are required.");
       }
       if (trimmedFirst.length > MAX_NAME_LENGTH || trimmedSurname.length > MAX_NAME_LENGTH) {
-        return `First name and surname must be ${MAX_NAME_LENGTH} characters or fewer.`;
+        return refused(`First name and surname must be ${MAX_NAME_LENGTH} characters or fewer.`);
       }
       if (!isValidName(trimmedFirst) || !isValidName(trimmedSurname)) {
-        return "Names can only contain letters, spaces, hyphens, apostrophes and periods.";
+        return refused("Names can only contain letters, spaces, hyphens, apostrophes and periods.");
       }
       if (!p.tcAgreed) {
-        return "Please confirm you're 18 or over and agree to the Terms & Conditions to continue.";
+        return refused("Please confirm you're 18 or over and agree to the Terms & Conditions to continue.");
       }
       signupData = {
         role: "student",
@@ -69,7 +77,7 @@ export function useStudentAuth(p: Params) {
     }
 
     if (turnstileConfigured && !p.turnstileToken) {
-      return "Please complete the verification challenge below.";
+      return refused("Please complete the verification challenge below.");
     }
 
     const { error: otpError } = await p.supabase.auth.signInWithOtp({
@@ -81,18 +89,18 @@ export function useStudentAuth(p: Params) {
         captchaToken: p.turnstileToken || undefined,
       },
     });
-    return otpError ? otpError.message : null;
+    return { error: otpError ? otpError.message : null, tokenSpent: true };
   };
 
   const handleStudentSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     p.setError("");
     p.setIsLoading(true);
-    const err = await sendStudentVerificationEmail();
+    const { error, tokenSpent } = await sendStudentVerificationEmail();
     p.setIsLoading(false);
-    p.refreshTurnstile();
-    if (err) {
-      p.setError(err);
+    if (tokenSpent) p.refreshTurnstile();
+    if (error) {
+      p.setError(error);
       return;
     }
     p.setEmailSent(true);
@@ -103,11 +111,11 @@ export function useStudentAuth(p: Params) {
     if (p.resendCooldown > 0 || p.isLoading) return;
     p.setError("");
     p.setIsLoading(true);
-    const err = await sendStudentVerificationEmail();
+    const { error, tokenSpent } = await sendStudentVerificationEmail();
     p.setIsLoading(false);
-    p.refreshTurnstile();
-    if (err) {
-      p.setError(err);
+    if (tokenSpent) p.refreshTurnstile();
+    if (error) {
+      p.setError(error);
       return;
     }
     p.setResendCooldown(60);

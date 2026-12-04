@@ -82,7 +82,8 @@ export default defineConfig({
     // adversarial/mobile-auth.spec.ts (which belongs to the adv-ui project and
     // forces a Pixel 7 = Chromium), so the WebKit/Firefox job tried to launch a
     // browser it does not install.
-    { name: "public", testMatch: /[\\/]e2e[\\/](public|auth|health)\.spec\.ts$/, use: { ...devices["Desktop Chrome"] } },
+    // captcha.spec.ts needs a build made with NEXT_PUBLIC_TURNSTILE_SITE_KEY; without one it skips itself.
+    { name: "public", testMatch: /[\\/]e2e[\\/](public|auth|health|captcha)\.spec\.ts$/, use: { ...devices["Desktop Chrome"] } },
     // Approved student session (from global-setup).
     {
       name: "member",
