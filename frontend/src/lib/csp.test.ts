@@ -128,6 +128,14 @@ describe("buildStaticCsp", () => {
     expect(buildStaticCsp()).toContain("script-src 'self' 'unsafe-inline'");
   });
 
+  it("lets Turnstile's script load, and no other outside script", () => {
+    // An in-app link keeps the document, so someone who starts on "/" is still
+    // under this policy on /login. Without Cloudflare's host the captcha worked
+    // on a direct visit and was blocked for everyone who clicked through. The
+    // browser half of this is in e2e/public.spec.ts.
+    expect(buildStaticCsp()).toContain("script-src 'self' 'unsafe-inline' https://challenges.cloudflare.com;");
+  });
+
   it("stays in sync with the middleware matcher", () => {
     // proxy.ts's matcher must exclude exactly the routes that get their
     // CSP from next.config instead. A route in one list but not the other
