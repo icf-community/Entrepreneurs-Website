@@ -1,0 +1,118 @@
+name: Deploy worker (Container Apps)
+
+# Ships server/ to the CV/GitHub worker's Container App when it changes on
+# main. infra/azure/provision-containerapps.sh creates the app; the move off
+# the VM is described in docs/ops/container-apps-migration.md.
+#
+# The worker is the gateway's image with a different command
+# (`python -m app.worker`), so one build serves both and the tag is the commit.
+# It has no ingress and listens on nothing, so the only health signal is the
+# revision's own state. On shutdown the platform sends SIGTERM and gives the
+# worker 90 s to finish the job it is on (terminationGracePeriodSeconds, set by
+# the provisioning script), the same as the VM unit did.
+#
+# The image goes to Azure's own registry, which the app pulls from with its
+# managed identity, so there is no pull token to expire.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'server/**'
+      - '.github/workflows/deploy-worker-aca.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-worker-aca
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write    # federated (passwordless) Azure login
+
+jobs:
+  # Same suite as deploy-gateway-aca.yml's `test` job, run again here rather
+  # than trusted from another workflow's result: this is the place the worker's
+  # deploy path independently confirms the shared image is sound.
+  test:
+    name: Server tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          # Both files, or a dependency bump in either one silently reuses a
+          # stale wheel cache.
+          cache-dependency-path: |
+            server/requirements.txt
+            server/requirements-dev.txt
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: pip install -e . --no-deps
+      - run: pytest -q
+
+  release:
+    name: Build and release to Container Apps
+    needs: test
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+      APP: foundry-worker-app
+      REGISTRY: icffoundry
+    steps:
+      - uses: actions/checkout@v5
+      - run: echo "IMAGE=$REGISTRY.azurecr.io/foundry-gateway:$GITHUB_SHA" >> "$GITHUB_ENV"
+      - run: docker build --platform linux/amd64 --build-arg GIT_SHA="$GITHUB_SHA" -t "$IMAGE" server
+
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az acr login --name "$REGISTRY"
+      - run: docker push "$IMAGE"
+
+      # A re-run of the same commit would collide on the revision suffix, so
+      # leave an app that already runs this image alone.
+      - name: Update the container app to this image
+        run: |
+          set -euo pipefail
+          CURRENT=$(az containerapp show --resource-group "$RG" --name "$APP" \
+            --query "properties.template.containers[?name=='worker'].image | [0]" -o tsv)
+          # `az containerapp update --container-name X` ADDS a container when none
+          # is called X, so refuse to go on if the worker is not there.
+          if [ -z "$CURRENT" ] || [ "$CURRENT" = "None" ]; then
+            echo "::error::$APP has no container named worker"
+            exit 1
+          fi
+          if [ "$CURRENT" = "$IMAGE" ]; then
+            echo "worker already runs $IMAGE"
+          else
+            az containerapp update --resource-group "$RG" --name "$APP" \
+              --container-name worker --image "$IMAGE" --revision-suffix "w${GITHUB_SHA::8}" -o none
+          fi
+
+      # What is actually running, not what was asked for.
+      - name: Verify the running revision uses this image
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            STATE=$(az containerapp revision list --resource-group "$RG" --name "$APP" -o json \
+              | jq -r --arg i "$IMAGE" '
+                  [.[] | select(.properties.active == true)
+                       | select(any(.properties.template.containers[]; .name == "worker" and .image == $i))]
+                  | first | .properties.runningState // "none"')
+            echo "attempt $i: $STATE"
+            if [ "$STATE" = "Running" ] || [ "$STATE" = "RunningAtMaxScale" ]; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::no active revision is running this image"
+          exit 1
+
+      # No public-hostname check: this app has no ingress at all. The Sentry
+      # cron monitor `cv-worker` is the signal that jobs are being claimed.

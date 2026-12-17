@@ -1,0 +1,169 @@
+name: Deploy gateway (Container Apps)
+
+# Ships server/ and infra/edge/ to the gateway's Container App, which
+# infra/azure/provision-containerapps.sh creates. This is the replacement for
+# deploy-gateway.yml (the VM); the move is described in
+# docs/ops/container-apps-migration.md.
+#
+# MANUAL-ONLY UNTIL CUTOVER. The VM keeps serving, and its workflow keeps
+# deploying on push, until DNS moves. Then that workflow loses its push trigger
+# and this one gets it: branches [main], paths server/**, infra/edge/** and
+# this file.
+#
+# Same federated Azure login as the VM workflows, so no stored credential. What
+# changes is what it asks Azure to do. Instead of running a script on the VM
+# through its agent and grepping for a sentinel (the exit code of
+# `az vm run-command invoke` is not trustworthy), it updates the container
+# images and then reads back the revision that is actually running.
+#
+# Images go to Azure's own registry, which the app pulls from with its managed
+# identity, so there is no pull token to expire.
+#
+# The app has two containers in one replica:
+#   gateway  the image server/ builds (the worker uses the same image)
+#   edge     nginx in front of it (infra/edge): flood guard, body cap, real IP
+# Images are pinned, never :latest. The gateway's tag is the commit. The edge's
+# tag is the content of infra/edge, so a deploy that does not touch it leaves
+# that container, and the second revision it would cost, alone.
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-gateway-aca
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  id-token: write    # federated (passwordless) Azure login
+
+jobs:
+  # Same suite as deploy-gateway.yml and the `gateway` job in ci.yml, run again
+  # here rather than trusted from another workflow's result. It is a few
+  # seconds, and it is the security review for this service.
+  test:
+    name: Gateway tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: server
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+          cache: pip
+          # Both files, or a dependency bump in either one silently reuses a
+          # stale wheel cache.
+          cache-dependency-path: |
+            server/requirements.txt
+            server/requirements-dev.txt
+      - run: pip install -r requirements.txt -r requirements-dev.txt
+      - run: pip install -e . --no-deps
+      - run: pytest -q
+
+  release:
+    name: Build and release to Container Apps
+    needs: test
+    runs-on: ubuntu-latest
+    # Scopes the federated credential and gives you somewhere to add a
+    # required reviewer later without touching this file.
+    environment: production
+    env:
+      RG: ${{ vars.AZURE_RESOURCE_GROUP }}
+      APP: foundry-gateway-app
+      REGISTRY: icffoundry
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Name the images
+        run: |
+          echo "IMAGE=$REGISTRY.azurecr.io/foundry-gateway:$GITHUB_SHA" >> "$GITHUB_ENV"
+          echo "EDGE_IMAGE=$REGISTRY.azurecr.io/foundry-edge:$(git rev-parse HEAD:infra/edge)" >> "$GITHUB_ENV"
+
+      - run: docker build --platform linux/amd64 --build-arg GIT_SHA="$GITHUB_SHA" -t "$IMAGE" server
+      - run: docker build --platform linux/amd64 -t "$EDGE_IMAGE" infra/edge
+
+      # The gateway image is already scanned on every PR (ci.yml); the edge image
+      # is scanned there only when infra/edge changes, so scan it here too.
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: ${{ env.EDGE_IMAGE }}
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az acr login --name "$REGISTRY"
+      - run: docker push "$IMAGE"
+      # The edge's tag names its content, so one that exists is never replaced:
+      # a running revision must not pick up a different build when it scales out.
+      - run: |
+          az acr repository show --name "$REGISTRY" --image "${EDGE_IMAGE#*/}" -o none 2>/dev/null \
+            || docker push "$EDGE_IMAGE"
+
+      # Each update makes a revision, and a re-run of the same commit would
+      # collide on the revision suffix, so only touch a container whose image
+      # is not already the one wanted. The edge goes first: it is the one the
+      # platform probes and routes to, and an old gateway works behind a new
+      # edge as well as the reverse.
+      - name: Update the containers whose image changed
+        run: |
+          set -euo pipefail
+          # `az containerapp update --container-name X` ADDS a container when
+          # none is called X, so refuse to go on if either is missing.
+          running() {
+            local img
+            img=$(az containerapp show --resource-group "$RG" --name "$APP" \
+              --query "properties.template.containers[?name=='$1'].image | [0]" -o tsv)
+            if [ -z "$img" ] || [ "$img" = "None" ]; then
+              echo "::error::$APP has no container named $1" >&2
+              exit 1
+            fi
+            printf '%s' "$img"
+          }
+          EDGE_NOW=$(running edge)
+          GATEWAY_NOW=$(running gateway)
+          if [ "$EDGE_NOW" = "$EDGE_IMAGE" ]; then
+            echo "edge already runs $EDGE_IMAGE"
+          else
+            TAG="${EDGE_IMAGE##*:}"
+            az containerapp update --resource-group "$RG" --name "$APP" \
+              --container-name edge --image "$EDGE_IMAGE" --revision-suffix "e${TAG:0:8}" -o none
+          fi
+          if [ "$GATEWAY_NOW" = "$IMAGE" ]; then
+            echo "gateway already runs $IMAGE"
+          else
+            az containerapp update --resource-group "$RG" --name "$APP" \
+              --container-name gateway --image "$IMAGE" --revision-suffix "g${GITHUB_SHA::8}" -o none
+          fi
+
+      # What is actually running, not what was asked for: an active revision
+      # with BOTH images that has reached Running. (The platform keeps the old
+      # revision serving until the new one passes its readiness probe.)
+      - name: Verify the running revision uses these images
+        run: |
+          set -euo pipefail
+          for i in $(seq 1 30); do
+            STATE=$(az containerapp revision list --resource-group "$RG" --name "$APP" -o json \
+              | jq -r --arg g "$IMAGE" --arg e "$EDGE_IMAGE" '
+                  [.[] | select(.properties.active == true)
+                       | select(any(.properties.template.containers[]; .name == "gateway" and .image == $g))
+                       | select(any(.properties.template.containers[]; .name == "edge" and .image == $e))]
+                  | first | .properties.runningState // "none"')
+            echo "attempt $i: $STATE"
+            if [ "$STATE" = "Running" ] || [ "$STATE" = "RunningAtMaxScale" ]; then exit 0; fi
+            sleep 10
+          done
+          echo "::error::no active revision is running these images"
+          exit 1
+
+      # There is deliberately no check through the public hostname. The ingress
+      # admits only Cloudflare, and Cloudflare's Bot Fight Mode refuses scripted
+      # requests from CI (the same reason deploy-gateway.yml has none). The
+      # readiness probe, which asks the gateway's /health through the edge, is
+      # what the revision has to pass to reach Running.
