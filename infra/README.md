@@ -194,11 +194,15 @@ check provider throttling, DB pressure and spend headroom first (AI-plan
 **Watching:** Sentry cron monitor `ai-executor`, the four `ai_*` health
 checks (`docs/observability.md`), and the `/admin/ai` dashboard.
 
-## Gateway and worker on Container Apps (in progress)
+## Gateway and worker on Container Apps
 
-The two VMs are being replaced by Container Apps in the same environment as the AI executor. Every
-section above this one still describes production. The plan, the order of work, the checks, the
-cutover and rollback, and what has and has not been tested are in
-[`docs/ops/container-apps-migration.md`](../docs/ops/container-apps-migration.md). The pieces are
-`infra/edge/` (the nginx edge container), `infra/azure/provision-containerapps.sh` (owner-run),
-`infra/azure/smoke-gateway.py`, and the manual **Deploy gateway / worker (Container Apps)** workflows.
+The worker moved off its VM on 2026-12-17, and the gateway is ready to follow when its DNS moves. The
+setup, what was checked, the steps left and the rollbacks are in
+[`docs/ops/container-apps-migration.md`](../docs/ops/container-apps-migration.md). Until then the sections
+above still describe the gateway in production; where they mention the worker VM, they describe its
+rollback.
+
+All three apps, the AI executor included, pull their images from the Azure registry `icffoundry` with
+their own identities. `infra/azure/provision-containerapps.sh` creates the registry and both apps,
+`infra/edge/` is the nginx container in front of the gateway, and `infra/azure/smoke-gateway.py` checks a
+running gateway from outside.

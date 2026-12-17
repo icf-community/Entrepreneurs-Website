@@ -34,8 +34,9 @@
 #            * foundry-wk-kv: DATABASE_URL (the cv_worker role),
 #              OPENAI_API_KEY, GITHUB_TOKEN_ENCRYPTION_KEY,
 #              GITHUB_OAUTH_CLIENT_SECRET, and the Sentry DSN if there is one.
-#            * foundry-worker-app: no ingress, one replica running
-#              `python -m app.worker`, 90 s to finish a job on shutdown.
+#            * foundry-worker-app: no ingress, `python -m app.worker`, one
+#              replica and up to three while jobs queue (the VM ran three all
+#              the time), 90 s to finish a job on shutdown.
 #
 # Two identities and two vaults, not one of each: the same least-privilege
 # split the two VMs have. The gateway parses attacker-supplied files; a bug
@@ -96,6 +97,11 @@ GATEWAY_MIN="${GATEWAY_MIN:-1}";    GATEWAY_MAX="${GATEWAY_MAX:-3}"
 # and 2.5 s while it is re-encoded, so a replica holds about seven at once. (The
 # VM's 512 MiB held three: four at once ran it out of memory.)
 GATEWAY_CONCURRENCY="${GATEWAY_CONCURRENCY:-4}"
+WORKER_MIN="${WORKER_MIN:-1}";      WORKER_MAX="${WORKER_MAX:-3}"
+# One replica per job waiting or running. Counting the running ones is what
+# starts a third replica while two are busy, and keeps a busy one alive. The
+# claim is `for update skip locked`, so replicas never share a job.
+WORKER_QUEUE_SQL="select count(*) from public.jobs where status = 'running' or (status = 'pending' and next_attempt_at <= now())"
 
 # The three blob containers. The literal names must match provision.sh and the
 # blob_deletion_queue.container CHECK constraint.
@@ -301,6 +307,7 @@ kv_ref() {
 
 ensure_registry() { # sets ACR_ID, ACR_SERVER
   if az acr show -n "$REGISTRY" -g "$RG" -o none 2>/dev/null; then skip "registry $REGISTRY exists"; else
+    az provider register --namespace Microsoft.ContainerRegistry --wait --only-show-errors   # once per subscription
     az acr create -n "$REGISTRY" -g "$RG" -l "$LOC" --sku Basic --admin-enabled false --only-show-errors >/dev/null
     ok "created registry $REGISTRY"
   fi
@@ -540,6 +547,7 @@ provision_worker() {
     json=$(jq -n \
       --arg location "$LOC" --arg envId "$ENV_ID" --arg idId "$ID_ID" --arg image "$GATEWAY_IMAGE" \
       --argjson cpu "$WORKER_CPU" --arg mem "$WORKER_MEMORY" --arg acr "$ACR_SERVER" \
+      --argjson min "$WORKER_MIN" --argjson max "$WORKER_MAX" --arg queue "$WORKER_QUEUE_SQL" \
       --argjson env "$ENV_JSON" --argjson secrets "$SECRETS_JSON" '
       {
         location: $location,
@@ -560,10 +568,15 @@ provision_worker() {
               {name: "worker", image: $image, command: ["python", "-m", "app.worker"],
                resources: {cpu: $cpu, memory: $mem}, env: $env}
             ],
-            # One replica, like foundry-worker@1. More than one is safe (jobs are
-            # claimed with for update skip locked) but needs a queue-depth scale
-            # rule first; see the runbook, phase 6.
-            scale: {minReplicas: 1, maxReplicas: 1}
+            scale: {
+              minReplicas: $min,
+              maxReplicas: $max,
+              rules: [{name: "jobs", custom: {
+                type: "postgresql",
+                metadata: {query: $queue, targetQueryValue: "1"},
+                auth: [{secretRef: "database-url", triggerParameter: "connection"}]
+              }}]
+            }
           }
         }
       }')
