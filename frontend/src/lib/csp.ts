@@ -71,6 +71,8 @@ export function generateNonce(): string {
 // staticRoutes.test.ts scans its sources.
 export const STATIC_CSP_ROUTES = ["/", "/privacy", "/terms", "/cookies", "/ai-notice", "/ideaforge"] as const;
 
+const TURNSTILE_ORIGIN = "https://challenges.cloudflare.com";
+
 export function buildCsp(nonce: string): string {
   const supabaseOrigin = originOf(process.env.NEXT_PUBLIC_SUPABASE_URL);
   const supabaseWs = supabaseOrigin ? supabaseOrigin.replace(/^https:/, "wss:") : null;
@@ -80,8 +82,6 @@ export function buildCsp(nonce: string): string {
   const posthogAssets = posthogOrigin ? posthogOrigin.replace(".i.posthog.com", "-assets.i.posthog.com") : null;
 
   const sentryOrigin = originOf(process.env.NEXT_PUBLIC_SENTRY_DSN);
-
-  const turnstile = "https://challenges.cloudflare.com";
 
   // The IdeaForge application form (/ideaforge) is a Tally embed. frame-src
   // only: the iframe runs on Tally's origin, so nothing here lets Tally run
@@ -104,7 +104,7 @@ export function buildCsp(nonce: string): string {
   const gatewayOrigin = originOf(process.env.UPLOAD_GATEWAY_URL);
 
   const connectSrc = [
-    "'self'", supabaseOrigin, supabaseWs, posthogOrigin, posthogAssets, sentryOrigin, turnstile, gatewayOrigin,
+    "'self'", supabaseOrigin, supabaseWs, posthogOrigin, posthogAssets, sentryOrigin, TURNSTILE_ORIGIN, gatewayOrigin,
   ].filter(Boolean);
   const imgSrc = ["'self'", "data:", "blob:", supabaseOrigin, blobOrigin].filter(Boolean);
 
@@ -153,7 +153,7 @@ export function buildCsp(nonce: string): string {
     `img-src ${imgSrc.join(" ")}`,
     `font-src 'self' data:`,
     `connect-src ${connectSrc.join(" ")}`,
-    `frame-src ${turnstile} ${tally}`,
+    `frame-src ${TURNSTILE_ORIGIN} ${tally}`,
     `worker-src 'self' blob:`,
     `object-src 'none'`,
     `base-uri 'self'`,
@@ -183,6 +183,13 @@ export function buildCsp(nonce: string): string {
  * form, no query-parameter echo, and no database read. The moment one of
  * them gains any of those, it must come off STATIC_CSP_ROUTES.
  *
+ * Turnstile is the one outside script allowed. An in-app link keeps the
+ * document, and with it this policy, so a visitor who starts on "/" is
+ * still under it on /login and every other form with a captcha. It was
+ * missing until 2026-12-17: the captcha worked on a direct visit to
+ * /login and was blocked for everyone who clicked through. With
+ * 'unsafe-inline' already here, it gives an injection nothing new.
+ *
  * Every other directive is identical to the strict policy, so the
  * framing, connect-src allow-list and frame-ancestors protections are
  * unchanged.
@@ -192,7 +199,7 @@ export function buildStaticCsp(): string {
     .split("; ")
     .map((directive) =>
       directive.startsWith("script-src ")
-        ? `script-src 'self' 'unsafe-inline'${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`
+        ? `script-src 'self' 'unsafe-inline' ${TURNSTILE_ORIGIN}${process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : ""}`
         : directive,
     )
     .join("; ");

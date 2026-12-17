@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { TURNSTILE_SCRIPT_SRC } from "../src/lib/turnstileLoader";
 
 // ─── Public routes: render without auth (the "endpoints are alive" proof) ──
 const PUBLIC_ROUTES = ["/", "/login", "/contact", "/privacy", "/terms"];
@@ -97,6 +98,38 @@ test("home page carries the static CSP and hydrates with zero violations", async
   expect(csp!).toContain("frame-ancestors 'none'");
 
   expect(violations, `CSP violations on /: ${violations.join(" | ")}`).toEqual([]);
+});
+
+test("the captcha's script still loads after clicking Sign in on the home page", async ({ page }) => {
+  // An in-app link keeps the document, so on /login the home page's static CSP is still the one in
+  // force. It left out Cloudflare's host: the captcha loaded on a direct visit to /login and was
+  // blocked for everyone who clicked through. This build has no site key and so no widget, so the
+  // test adds the script tag the widget would.
+  test.setTimeout(60_000); // "/" is slow under contention: see the test above.
+  await page.route("https://challenges.cloudflare.com/**", (route) =>
+    route.fulfill({ status: 200, contentType: "application/javascript", body: "" }),
+  );
+
+  // networkidle, so the click lands after hydration. Before it, the link is a plain one that loads
+  // /login afresh under its own policy, and this would pass without testing anything.
+  await page.goto("/", { waitUntil: "networkidle" });
+  await page.evaluate(() => document.documentElement.setAttribute("data-started-at-home", ""));
+  await page.getByRole("link", { name: "Sign in" }).click();
+  await page.waitForURL("**/login");
+  await expect(page.locator("html[data-started-at-home]"), "still the home page's document").toHaveCount(1);
+
+  const loaded = await page.evaluate(
+    (src) =>
+      new Promise<boolean>((resolve) => {
+        const script = document.createElement("script");
+        script.src = src;
+        script.onload = () => resolve(true);
+        script.onerror = () => resolve(false);
+        document.head.appendChild(script);
+      }),
+    TURNSTILE_SCRIPT_SRC,
+  );
+  expect(loaded, "the home page's CSP lets the captcha's script run on /login").toBe(true);
 });
 
 test("the IdeaForge page carries the static CSP, hydrates with zero violations and may frame Tally", async ({ page }) => {
