@@ -7,9 +7,9 @@
 #
 # Creates, in the existing resource group:
 #   * a Container Apps environment in UK South (no VNet, no ingress needed);
-#   * a user-assigned identity with exactly one grant: "Key Vault Secrets
-#     User" on ONE Key Vault (the image comes from GHCR; add a registry
-#     pull secret if the package is private);
+#   * a user-assigned identity with exactly two grants: "Key Vault Secrets
+#     User" on ONE Key Vault, and "AcrPull" on the image registry (so there is
+#     no pull token to expire);
 #   * that Key Vault, holding the executor's only three secrets:
 #       ai-database-url     ai_service DSN through the session pooler,
 #                           ?sslmode=require (never the postgres DSN)
@@ -28,7 +28,8 @@
 #   ./provision-ai.sh --print-only    just print the next steps
 #
 # Requires: az CLI with the containerapp extension, logged in to the RIGHT
-# subscription, and provision.sh already run (same resource group).
+# subscription, and provision.sh and `provision-containerapps.sh registry`
+# already run (same resource group).
 set -euo pipefail
 
 RG="${RG:-foundry-rg}"
@@ -37,9 +38,10 @@ ENV_NAME="${ENV_NAME:-foundry-ai-env}"
 APP="${APP:-foundry-ai}"
 IDENTITY="${IDENTITY:-foundry-ai-id}"
 KV="${KV:-foundry-ai-kv}"
-IMAGE="${IMAGE:-ghcr.io/icf-community/foundry-ai:latest}"
-CPU="${CPU:-0.5}"
-MEMORY="${MEMORY:-1.0Gi}"
+REGISTRY="${REGISTRY:-icffoundry}"
+IMAGE="${IMAGE:-}"                 # icffoundry.azurecr.io/foundry-ai:<commit>, already pushed
+CPU="${CPU:-0.25}"                 # it peaked at 175 MiB in its first month
+MEMORY="${MEMORY:-0.5Gi}"
 
 PRINT_ONLY=false
 [[ "${1:-}" == "--print-only" ]] && PRINT_ONLY=true
@@ -99,6 +101,17 @@ else
   ok "granted"
 fi
 
+say "Grant: AcrPull on $REGISTRY"
+ACR_ID=$(az acr show -n "$REGISTRY" -g "$RG" --query id -o tsv) \
+  || die "Registry $REGISTRY not found. Run: infra/azure/provision-containerapps.sh registry"
+if [[ -n "$(az role assignment list --scope "$ACR_ID" --query "[?principalId=='$ID_PRINCIPAL' && roleDefinitionName=='AcrPull'].id" -o tsv)" ]]; then
+  skip "already granted"
+else
+  az role assignment create --assignee-object-id "$ID_PRINCIPAL" --assignee-principal-type ServicePrincipal \
+    --role AcrPull --scope "$ACR_ID" --only-show-errors >/dev/null
+  ok "granted"
+fi
+
 say "Container Apps environment"
 if az containerapp env show -n "$ENV_NAME" -g "$RG" >/dev/null 2>&1; then skip "$ENV_NAME exists"; else
   az containerapp env create -n "$ENV_NAME" -g "$RG" -l "$LOC" --only-show-errors >/dev/null
@@ -108,7 +121,9 @@ fi
 say "Container app (one warm replica, no ingress)"
 KV_URI=$(az keyvault show -n "$KV" -g "$RG" --query properties.vaultUri -o tsv)
 if az containerapp show -n "$APP" -g "$RG" >/dev/null 2>&1; then skip "$APP exists (deploy-ai.yml updates its image)"; else
+  [[ -n "$IMAGE" ]] || die "Set IMAGE to the image to run (see the top of this script)."
   az containerapp create -n "$APP" -g "$RG" --environment "$ENV_NAME" \
+    --registry-server "$REGISTRY.azurecr.io" --registry-identity "$ID_ID" \
     --image "$IMAGE" --cpu "$CPU" --memory "$MEMORY" \
     --min-replicas 1 --max-replicas 1 \
     --user-assigned "$ID_ID" \

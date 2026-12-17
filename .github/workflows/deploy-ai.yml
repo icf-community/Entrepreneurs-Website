@@ -10,6 +10,10 @@ name: Deploy AI executor
 # are Key Vault references on the container app, never in this workflow.
 # Deploys pin the image by commit SHA, and the job checks the revision
 # that is actually running uses it (the stale-:latest lesson).
+#
+# The image goes to Azure's own registry, which the app pulls from with its
+# managed identity. It used to pull from GitHub's with a 30-day token, and went
+# down on 2026-12-13 when that expired.
 
 on:
   workflow_dispatch:
@@ -20,7 +24,6 @@ concurrency:
 
 permissions:
   contents: read
-  packages: write
   id-token: write
 
 jobs:
@@ -44,49 +47,37 @@ jobs:
       - run: pytest -q
       - run: python -m evals run
 
-  build-and-push:
-    name: Build and push image
+  release:
+    name: Build and release to Container Apps
     needs: test
     runs-on: ubuntu-latest
-    outputs:
-      image: ${{ steps.tag.outputs.image }}
+    environment: production
+    env:
+      REGISTRY: icffoundry
     steps:
       - uses: actions/checkout@v5
-      - id: tag
-        run: echo "image=ghcr.io/icf-community/foundry-ai:${GITHUB_SHA}" >> "$GITHUB_OUTPUT"
-      # The source label links a NEW GHCR package to this repository, which is
-      # what gives this job's GITHUB_TOKEN write access to it. Without it the
-      # first push of a package that does not exist yet is refused at the end
-      # ("error from registry: denied") after every layer has uploaded. The
-      # gateway package predates this and was linked by hand.
-      - run: docker build --platform linux/amd64 --build-arg GIT_SHA="${GITHUB_SHA}" --label "org.opencontainers.image.source=https://github.com/${{ github.repository }}" -f server/Dockerfile.ai -t "${{ steps.tag.outputs.image }}" server
+      - run: echo "IMAGE=$REGISTRY.azurecr.io/foundry-ai:$GITHUB_SHA" >> "$GITHUB_ENV"
+      - run: docker build --platform linux/amd64 --build-arg GIT_SHA="$GITHUB_SHA" -f server/Dockerfile.ai -t "$IMAGE" server
       - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: ${{ steps.tag.outputs.image }}
+          image-ref: ${{ env.IMAGE }}
           severity: HIGH,CRITICAL
           ignore-unfixed: true
           exit-code: "1"
-      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u "${{ github.actor }}" --password-stdin
-      - run: docker push "${{ steps.tag.outputs.image }}"
-
-  deploy:
-    name: Release to Container Apps
-    needs: build-and-push
-    runs-on: ubuntu-latest
-    environment: production
-    steps:
       - uses: azure/login@a641126d1b8aa4d1fa005f4f92df94a3a4c4c906 # v3.1.0
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+      - run: az acr login --name "$REGISTRY"
+      - run: docker push "$IMAGE"
       - name: Update the container app to this image
         run: |
           set -euo pipefail
           az containerapp update \
             --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
             --name "${{ vars.AZURE_AI_APP_NAME }}" \
-            --image "${{ needs.build-and-push.outputs.image }}" \
+            --image "$IMAGE" \
             --revision-suffix "g${GITHUB_SHA::8}"
       - name: Verify the running revision uses this image
         run: |
@@ -95,7 +86,7 @@ jobs:
             STATE=$(az containerapp revision list \
               --resource-group "${{ vars.AZURE_RESOURCE_GROUP }}" \
               --name "${{ vars.AZURE_AI_APP_NAME }}" \
-              --query "[?properties.active && properties.template.containers[0].image=='${{ needs.build-and-push.outputs.image }}'].properties.runningState | [0]" -o tsv)
+              --query "[?properties.active && properties.template.containers[0].image=='$IMAGE'].properties.runningState | [0]" -o tsv)
             echo "attempt $i: ${STATE:-none}"
             if [ "$STATE" = "Running" ] || [ "$STATE" = "RunningAtMaxScale" ]; then exit 0; fi
             sleep 10

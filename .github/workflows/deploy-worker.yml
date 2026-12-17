@@ -1,6 +1,8 @@
 name: Deploy worker
 
-# Ships server/ to the ingestion worker's VM when it changes on main.
+# Ships server/ to the ingestion worker's VM. MANUAL-ONLY since the worker moved
+# to Container Apps (deploy-worker-aca.yml, December 2026): it is kept for
+# rollback and goes when the VM does (docs/ops/container-apps-migration.md).
 # Sibling to deploy-gateway.yml, not a parameterised copy — see that
 # file's own header for why this doesn't use SSH (identical reasoning:
 # foundry-worker has no port-22 NSG rule at all, same as the gateway has
@@ -19,15 +21,6 @@ name: Deploy worker
 # broader, even though it's one federated credential rather than two.
 
 on:
-  push:
-    branches: [main]
-    # The worker is one small service that changes rarely. Without this
-    # filter every frontend commit would rebuild and restart it for nothing.
-    paths:
-      - 'server/**'
-      - 'infra/vm/foundry-worker@.service'
-      - 'infra/vm/foundry-worker-release.sh'
-      - '.github/workflows/deploy-worker.yml'
   workflow_dispatch:
 
 # Never let two deploys race each other on the VM; never cancel one that's

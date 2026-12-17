@@ -1,0 +1,42 @@
+name: Edge image
+
+# The edge container (infra/edge) is nginx in front of the gateway on Azure
+# Container Apps: the flood guard, the body cap, and the real visitor address.
+# This builds it, proves those behaviours with infra/edge/test.sh (a stand-in
+# gateway beside it in the same network namespace, as in a replica), and scans
+# it. deploy-gateway-aca.yml builds and ships it; this is the check that runs
+# before that, on the pull request.
+
+on:
+  pull_request:
+    paths:
+      - 'infra/edge/**'
+      - '.github/workflows/edge-image.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'infra/edge/**'
+      - '.github/workflows/edge-image.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  edge:
+    name: Edge image (build, behaviour test, scan)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - run: docker build -t foundry-edge:ci infra/edge
+
+      - run: IMAGE=foundry-edge:ci infra/edge/test.sh
+
+      # Same settings as the gateway image's scan in ci.yml: fail on a HIGH or
+      # CRITICAL that has a fix, ignore the ones nobody can act on yet.
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: foundry-edge:ci
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"

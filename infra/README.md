@@ -193,3 +193,12 @@ check provider throttling, DB pressure and spend headroom first (AI-plan
 
 **Watching:** Sentry cron monitor `ai-executor`, the four `ai_*` health
 checks (`docs/observability.md`), and the `/admin/ai` dashboard.
+
+## Gateway and worker on Container Apps (in progress)
+
+The two VMs are being replaced by Container Apps in the same environment as the AI executor. Every
+section above this one still describes production. The plan, the order of work, the checks, the
+cutover and rollback, and what has and has not been tested are in
+[`docs/ops/container-apps-migration.md`](../docs/ops/container-apps-migration.md). The pieces are
+`infra/edge/` (the nginx edge container), `infra/azure/provision-containerapps.sh` (owner-run),
+`infra/azure/smoke-gateway.py`, and the manual **Deploy gateway / worker (Container Apps)** workflows.
