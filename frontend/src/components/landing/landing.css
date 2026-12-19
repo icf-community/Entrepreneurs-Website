@@ -45,7 +45,7 @@
   --pr: calc(var(--rail) + clamp(24px, 6vw, 96px));  /* what the words keep clear on the right: the rail and the name that opens beside the current tick */
   --text-x: var(--gutter);
   --col: min(calc(32 * var(--r)), 38vw);
-  --vh: 100svh;                                      /* scene/engine.ts keeps it at innerHeight */
+  --vh: 100svh;                                      /* scene/engine.ts keeps it at innerHeight (a touch screen's: the height with its address bar shown) */
   --vv: calc(var(--vh) * var(--k, 1));               /* the live layout's gaps; --k < 1 compacts them while there is no scene */
   --rail-top: 128px;                                 /* the rail's highest tick */
   --rail-pad: min(calc(var(--vh) - 110px), max(calc(var(--rail-top) + 270px), calc(var(--vh) * .56)));   /* its lowest: the same arithmetic as scene/nav.ts */

@@ -288,7 +288,7 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
   const vFit = new Vector3();
   /** angle of the ring point that is extreme on screen: pick(sx, sy) returns the score to MAXIMISE. */
   function solveScreen(ring: Ring, cam: Cam, pose: Pose, pick: (x: number, y: number) => number): Spot {
-    cam.set(pose, g().vw, g().sh);
+    cam.set(pose, g().vw, g().vh);
     const tmp = { x: 0, y: 0 };
     const at = (th: number) => cam.toScreen(ringPoint(ring, th, v1), tmp);
     let best = 0;
@@ -305,7 +305,7 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
     return { th: best, sign: 1 };
   }
   function solveSpots(cam: Cam): void {
-    const key = `${g().vw}x${g().vh}x${g().sh}`;
+    const key = `${g().vw}x${g().vh}`;
     if (spot.key === key) return;
     const pc = POSES.community();
     const po = POSES.opportunities();
@@ -323,7 +323,7 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
       const pa = POSES.apply();
       const q = seventhQuat(0, WHO_TILT);
       const tmp = { x: 0, y: 0 };
-      cam.set(pa, g().vw, g().sh);
+      cam.set(pa, g().vw, g().vh);
       let best = 0;
       let bs = -1e9;
       for (let s2 = 0; s2 < 720; s2++) {
@@ -377,7 +377,7 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
   const STATION_RING: (Ring | null)[] = [null, null, COMM, SAT, DIAL, null, null];
   /** The box the scene of station k fills on screen at pose P: its rings and the whole mark. */
   function sceneBox(k: number, P: Pose, cam: Cam): [number, number, number, number] {
-    cam.set(P, g().vw, g().sh);
+    cam.set(P, g().vw, g().vh);
     const tmp = { x: 0, y: 0 };
     const b: [number, number, number, number] = [P.cx - 1.12 * P.R, P.cy - MARK.top * P.R, P.cx + 1.12 * P.R, P.cy + 1.12 * P.R];
     const add = (v: Vector3): void => {
@@ -422,7 +422,7 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
         const e = list[j];
         const P = pose(j);
         P.R *= s;
-        cam.set(P, G_.vw, G_.sh);
+        cam.set(P, G_.vw, G_.vh);
         const size = focusBody(k, j, cam, v1);
         const p = cam.toScreen(v1, tmp);
         const rb = (size * p.k) / 2;
@@ -455,7 +455,7 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
   }
   /** +1 if increasing the angle moves the point so that the *next* body arrives from the back/top of the screen, else -1. */
   function travel(ring: Ring, cam: Cam, pose: Pose, th: number): number {
-    cam.set(pose, g().vw, g().sh);
+    cam.set(pose, g().vw, g().vh);
     const a = cam.toScreen(ringPoint(ring, th - 0.05, v1), { x: 0, y: 0 });
     const b = cam.toScreen(ringPoint(ring, th + 0.05, v2), { x: 0, y: 0 });
     // convention: bodies pass the spotlight moving "down" or "left→right" along the ring front; we want the successor to come from above/back, so it should
@@ -466,9 +466,9 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
   const heroThetaCache: { key: string; th: number[] | null } = { key: "", th: null };
   /** Hero formation: the Phase 1 search, so all six sit clear of the words, the mark and the rail at the settled pose. */
   function heroTheta(cam: Cam, pose: Pose): number[] {
-    const key = `${g().vw}x${g().vh}x${g().sh}`;
+    const key = `${g().vw}x${g().vh}`;
     if (heroThetaCache.key === key && heroThetaCache.th) return heroThetaCache.th;
-    cam.set(pose, g().vw, g().sh);
+    cam.set(pose, g().vw, g().vh);
     // the words, and on a desktop the room above them that they climb into while the formation still holds (the anticipation and the slow start of the handoff):
     // a body placed there would be covered by the headline within the first few lines of scroll
     const lift = g().compact ? 0 : g().s0[0] + 0.15 * g().vh;

@@ -49,7 +49,7 @@ The scene must never snap. What keeps it fluid, so a change does not undo it:
   body's light over a few frames; `?still` shows where it settles.
 - **Each station's scene is fitted to its words** (`fitStation`): on a shorter or narrower screen it moves away from them, and shrinks only if moving would push it off the screen, so the body an entry is about
   is visible beside it the whole time that entry is read. The hero's formation also keeps out of the room the headline climbs into on the first scroll.
-- **A phone's page does not re-space as its address bar slides**: `--vh` follows width changes only on a touch screen, and the scene projects onto the stage's real height (`Geometry.sh`).
+- **A phone's page does not re-space as its address bar slides**: on a touch screen `--vh` is the initial containing block's height (the screen with the bar shown), which only a real resize moves, the stations' fits are solved at that height too, and the scene projects onto the stage's real height (`Geometry.sh`).
 
 ## The stylesheet
 

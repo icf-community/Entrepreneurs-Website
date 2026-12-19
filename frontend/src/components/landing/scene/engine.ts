@@ -71,15 +71,14 @@ export async function startEngine(root: HTMLElement, { signal }: { signal: Abort
     delete window.__mark;
   });
 
-  // The layout's viewport height (--vh: what the stations are spaced in) follows the window, but on a touch screen not the height-only changes a phone makes
-  // as its address bar slides away and back while you scroll: re-spacing the page then would move every word under your finger. Turning the phone (the
-  // width changes) lays the page out again. The scene still draws to the real height of the screen (director.measure reads it from the stage).
+  // The layout's viewport height (--vh: what the stations are spaced in) follows the window, but on a touch screen not the changes a phone makes as its
+  // address bar slides away and back while you scroll: re-spacing the page then would move every word under your finger. There it is the initial containing
+  // block's height (the screen with the bar shown), which the bar leaves alone but a real resize (turning the phone, split screen) moves, and which is the
+  // height the stage measures the reading lines in. The scene still draws to the real height of the screen (director.measure reads it from the stage).
   const coarse = window.matchMedia("(pointer: coarse)").matches;
-  let vhWidth = 0;
   const setVh = (): void => {
-    if (coarse && vhWidth === window.innerWidth) return;
-    vhWidth = window.innerWidth;
-    root.style.setProperty("--vh", `${window.innerHeight}px`);
+    const h = coarse ? document.documentElement.clientHeight || window.innerHeight : window.innerHeight;
+    root.style.setProperty("--vh", `${h}px`);
   };
   setVh();
   window.addEventListener("resize", setVh);
