@@ -517,14 +517,14 @@
   .lm-orbits__upright svg { width: 100%; height: 100%; }
 
   /* the visitor: in the opening at the top of the outer orbit */
+  /* its centre on the outer orbit's opening; the point, the face and the ring stack in one cell, centred on each other */
   .lm-orbits__you {
     position: absolute;
     left: 50%;
     top: 4%;
     display: grid;
     place-items: center;
-    width: 0;
-    height: 0;
+    transform: translate(-50%, -50%);
   }
   .lm-orbits__point {
     grid-area: 1 / 1;
