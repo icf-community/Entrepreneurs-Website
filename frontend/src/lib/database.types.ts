@@ -1797,6 +1797,33 @@ export type Database = {
           },
         ]
       }
+      waitlist: {
+        Row: {
+          consent: string
+          created_at: string
+          email: string
+          first_name: string
+          id: number
+          surname: string
+        }
+        Insert: {
+          consent: string
+          created_at?: string
+          email: string
+          first_name: string
+          id?: never
+          surname: string
+        }
+        Update: {
+          consent?: string
+          created_at?: string
+          email?: string
+          first_name?: string
+          id?: never
+          surname?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -3587,6 +3614,15 @@ export type Database = {
         Returns: undefined
       }
       viewer_admits_audience: { Args: { p_audience: string }; Returns: boolean }
+      waitlist_join: {
+        Args: {
+          p_consent: string
+          p_email: string
+          p_first_name: string
+          p_surname: string
+        }
+        Returns: number
+      }
       withdraw_connection_request: {
         Args: { p_id: string }
         Returns: undefined

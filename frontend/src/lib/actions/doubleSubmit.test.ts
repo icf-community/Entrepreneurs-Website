@@ -33,6 +33,7 @@ const DOUBLE_SUBMIT: Record<string, Why> = {
   "app/admin/events/actions.ts#bulkRejectEvents": { server: "per-item row lock" },
   "app/admin/graduates/actions.ts#promptGraduates": { server: "stamps each student once; a second run reaches nobody (rls_smoke 38)" },
   "app/admin/members/actions.ts#adminDeleteUser": { server: "locks the account; the second finds it gone (test_an_account_is_deleted_once)" },
+  "app/admin/waitlist/actions.ts#exportWaitlistCsv": { server: "a read: builds the file and writes nothing" },
   "app/admin/members/actions.ts#adminSetCommittee": { server: "sets a flag to a value" },
   "app/admin/opportunities/actions.ts#approveOpportunity": { server: "row lock before the pending check" },
   "app/admin/opportunities/actions.ts#rejectOpportunity": { server: "row lock before the pending check" },
@@ -104,6 +105,7 @@ const DOUBLE_SUBMIT: Record<string, Why> = {
   "app/settings/actions.ts#deleteMyAccount": { server: "the account row is locked and deleted once; the second call has no signed-in user left and is refused" },
   // ── public ────────────────────────────────────────────────────────
   "app/contact/actions.ts#submitContactTicket": { server: "Turnstile tokens are single-use: the second submit fails verification" },
+  "app/waitlist/actions.ts#joinWaitlist": { server: "waitlist_join inserts on conflict do nothing on the unique email and returns the place already held (supabase/tests/waitlist.sql); the Turnstile token is single-use as well" },
   "lib/auth/verifyOtpGate.ts#verifyOtpServerSide": { server: "GoTrue OTP tokens are single-use: a resend of the same code after it already succeeded fails verification, it doesn't re-apply" },
   "app/reset-password/actions.ts#clearRecoveryMarker": { server: "clears a cookie" },
 };

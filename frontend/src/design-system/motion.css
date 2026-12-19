@@ -28,6 +28,8 @@
 /* the one body on an empty state's orbit, going once round (from where it rests: a little above and to the right) */
 @keyframes orbit-around { from { transform: rotate(50deg); } to { transform: rotate(410deg); } }
 @keyframes swell       { 0%, 100% { transform: scale(0.94); } 50% { transform: scale(1.05); } }
+/* a body arriving: it grows into its place (a face joining the orbits) */
+@keyframes swell-in    { from { transform: scale(0.4); } to { transform: none; } }
 /* a ring leaving the thing that was pressed */
 @keyframes ripple      { 0% { opacity: 0.85; transform: scale(1); } 100% { opacity: 0; transform: scale(1.5); } }
 @keyframes shimmer     { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }

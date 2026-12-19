@@ -21,7 +21,7 @@ const KNOWN_ROUTE_SEGMENTS: ReadonlySet<string> = new Set([
   "contact", "cookies", "events", "foundry-ai", "home", "ideaforge", "intake", "login", "members",
   "messaging", "my-activity", "my-bookmarks", "my-submissions", "notifications",
   "onboarding", "opportunities", "pending", "privacy", "profile", "rejected",
-  "reset-password", "settings", "terms", "vcs",
+  "reset-password", "settings", "terms", "vcs", "waitlist",
   // Next internals that reach the proxy (static/image are excluded by the
   // matcher, the rest keep the strict policy exactly as before).
   "_next",
