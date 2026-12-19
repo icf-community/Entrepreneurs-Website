@@ -72,14 +72,11 @@
   .wl-plate__ground { fill: var(--color-iron-deep); opacity: 0.9; }
   .wl-plate__sprue { fill: var(--color-iron-deep); }
 
-  .wl-plate__mark { fill: var(--color-iron-hi); }
   /* the hologram: bright enough to read in the empty mould, stepping back once a name is in front of it */
   .wl-plate__holo { opacity: 0.62; transition: opacity var(--duration-settle) var(--ease-out); }
   .wl-plate__holo-halo { opacity: 0.28; }
   .wl-plate__holo-foil { opacity: 0.9; }
   .wl-plate:is([data-state="molten"], [data-state="cast"]) .wl-plate__holo { opacity: 0.32; }
-  .wl-plate__word { font-family: var(--font-display); font-weight: 650; font-size: 34px; letter-spacing: -0.01em; }
-  .wl-plate__small { font-family: var(--font-sans); font-weight: 650; font-size: 19px; letter-spacing: 0.01em; }
 
   .wl-plate__name text { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; }
   .wl-plate__measure { visibility: hidden; }

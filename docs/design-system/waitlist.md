@@ -15,8 +15,7 @@ pointer moves (the same pointer that moves the light). The place someone holds i
 
 - **SVG with real light.** The bevels are `feSpecularLighting` from one `feDistantLight`; on a mouse or trackpad the light follows the
   pointer across the whole page (azimuth towards it, lower as it moves away), so the edges catch it as you move. Nothing moves with it.
-- **Raised and sunk.** `#wl-bevel` raises the plate, the rivets and the cast name; `#wl-emboss` is the same light with a shorter slope for
-  the small lettering, so it stays sharp; `#wl-sunk` is an inner shadow with a catch of light on the far lip, for the recess, the sprue and
+- **Raised and sunk.** `#wl-bevel` raises the plate, the rivets and the cast name; `#wl-sunk` is an inner shadow with a catch of light on the far lip, for the recess, the sprue and
   the empty mould's "Your name".
 - **Heat.** `#wl-heat` (and `#wl-glow` for the small moving things, on a region the size of the drawing) is the molten metal lighting the
   iron round it. It is the material's own light, the only glow on the page.

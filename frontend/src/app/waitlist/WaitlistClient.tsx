@@ -82,7 +82,7 @@ export default function WaitlistClient() {
             </div>
           ) : (
             <>
-              <h1 className="wl__title">Get in before Foundry opens</h1>
+              <h1 className="wl__title">Something is being forged at Imperial</h1>
               <p className="wl__lede">
                 Foundry opens to every Imperial student soon. Put your name down and we&apos;ll email you the day it does.
               </p>

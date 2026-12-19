@@ -30,7 +30,7 @@ const H = 488;
 // The plate, its recess (a bead 36 wide all round), and where things sit in it.
 const PLATE = { x: 24, y: 64, w: 672, h: 396, r: 30 };
 const RECESS = { x: 60, y: 100, w: 600, h: 324, r: 14 };
-const NAME = { size: 84, maxW: 520, line1: 266, line2: 350 };
+const NAME = { size: 84, maxW: 520, line1: 246, line2: 330 };
 const RIVETS: [number, number][] = [[42, 82], [678, 82], [42, 442], [678, 442]];
 // Sparks: where each one flies (px in the plate's units) and how late it leaves.
 const SPARKS: [number, number, number][] = [
@@ -40,11 +40,10 @@ const SPARKS: [number, number, number][] = [
 ];
 
 // The Imperial Entrepreneurs roundel as a hologram behind the name.
-const HOLO_H = 222;
+const HOLO_H = 264;
 const HOLO_S = HOLO_H / ROUNDEL.h;
 const HOLO_X = W / 2 - (ROUNDEL.w * HOLO_S) / 2;
-// below the plate's header rule (which ends 77 into the recess), centred in what is left
-const HOLO_Y = RECESS.y + 84 + (RECESS.h - 84 - HOLO_H) / 2;
+const HOLO_Y = RECESS.y + (RECESS.h - HOLO_H) / 2;
 
 const clean = (s: string) => s.trim().replace(/\s+/g, " ");
 
@@ -215,15 +214,6 @@ export function CastPlate({
             <feComposite in="shine" in2="SourceAlpha" operator="in" result="edge" />
             <feComposite in="SourceGraphic" in2="edge" operator="arithmetic" k1="0" k2="1" k3="0.75" k4="0" />
           </filter>
-          {/* The same light on the plate's small lettering: a shorter slope, so the letters stay sharp. */}
-          <filter id="wl-emboss" x="-4%" y="-20%" width="108%" height="140%" colorInterpolationFilters="sRGB">
-            <feGaussianBlur in="SourceAlpha" stdDeviation="1" result="slope" />
-            <feSpecularLighting in="slope" surfaceScale="2.2" specularConstant="0.9" specularExponent="16" result="shine" className="wl-plate__light">
-              <feDistantLight azimuth="225" elevation="44" />
-            </feSpecularLighting>
-            <feComposite in="shine" in2="SourceAlpha" operator="in" result="edge" />
-            <feComposite in="SourceGraphic" in2="edge" operator="arithmetic" k1="0" k2="1" k3="0.6" k4="0" />
-          </filter>
           {/* Sunk: an inner shadow from the light's side and a thin catch of light on the far lip. */}
           <filter id="wl-sunk" x="-4%" y="-8%" width="108%" height="116%" colorInterpolationFilters="sRGB">
             <feComponentTransfer in="SourceAlpha" result="inverse">
@@ -302,16 +292,6 @@ export function CastPlate({
           {/* the sprue: where the metal goes in */}
           <ellipse className="wl-plate__sprue" cx={W / 2} cy={PLATE.y + 14} rx="17" ry="7" filter="url(#wl-sunk)" />
 
-          {/* the plate's own lettering, cast with it */}
-          <g className="wl-plate__mark" filter="url(#wl-emboss)">
-            <text className="wl-plate__word" x={RECESS.x + 30} y={RECESS.y + 50}>
-              Foundry
-            </text>
-            <text className="wl-plate__small" x={RECESS.x + RECESS.w - 30} y={RECESS.y + 47} textAnchor="end">
-              Waiting list
-            </text>
-            <rect x={RECESS.x + 30} y={RECESS.y + 72} width={RECESS.w - 60} height="5" rx="2.5" />
-          </g>
 
           <g className="wl-plate__name" textAnchor="middle" clipPath="url(#wl-recess-clip)">
             {line(first, NAME.line1, s1, "Your", "first")}
