@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import { requireAdminPage } from "@/lib/auth/guard";
 import { pageParam } from "@/lib/filters/serverParams";
 import { formatDateTime } from "@/lib/dates";
@@ -39,6 +40,8 @@ export default async function AdminWaitlistPage({ searchParams }: { searchParams
   const error = list.error ?? week.error;
   const total = list.count ?? 0;
   const rows = list.data ?? [];
+  // A page past the end (an old link, a list that shrank) goes to the last real page.
+  if (!error && rows.length === 0 && total > 0) redirect(`/admin/waitlist?page=${Math.ceil(total / PAGE_SIZE)}`);
 
   return (
     <Page as="main">
@@ -64,7 +67,7 @@ export default async function AdminWaitlistPage({ searchParams }: { searchParams
             </div>
           </section>
 
-          {rows.length === 0 ? (
+          {total === 0 ? (
             <EmptyState icon="members" title="No one yet">
               People who join from the waiting list page will appear here.
             </EmptyState>

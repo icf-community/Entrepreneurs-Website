@@ -27,6 +27,8 @@ export default function WaitlistClient() {
   const [consent, setConsent] = useState(false);
   const [pouring, setPouring] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
+  // A token is spent once the server verifies it, even if the join then fails: a new key remounts the widget for a fresh check.
+  const [challenge, setChallenge] = useState(0);
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState("");
   const [joined, setJoined] = useState<Joined | null>(null);
@@ -55,6 +57,8 @@ export default function WaitlistClient() {
       const res = await joinWaitlist({ firstName, surname, email, consent, turnstileToken });
       if (!res.ok) {
         setError(res.error);
+        setTurnstileToken("");
+        setChallenge((n) => n + 1);
         return;
       }
       setPouring(false);
@@ -165,7 +169,7 @@ export default function WaitlistClient() {
                 <FieldError id="consent-error">{fieldErrors.consent}</FieldError>
               </div>
 
-              {turnstileConfigured && <TurnstileWidget onToken={setTurnstileToken} />}
+              {turnstileConfigured && <TurnstileWidget key={challenge} onToken={setTurnstileToken} />}
 
               <div className="wl__actions">
                 <Button type="submit" loading={pending} variant="primary" size="lg">

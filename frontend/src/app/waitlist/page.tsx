@@ -16,6 +16,21 @@ export const metadata: Metadata = {
 
 // Postgres "undefined table", PostgREST "table not in the schema cache".
 const MISSING = ["42P01", "PGRST205"];
+// Once this instance has seen the table it stops asking: tables do not go away.
+let tableSeen = false;
+
+async function tableMissing(): Promise<boolean> {
+  if (tableSeen) return false;
+  try {
+    const { error } = await createServiceClient().from("waitlist").select("id").limit(1); // not a HEAD request: that carries no error code
+    if (error) return MISSING.includes(error.code);
+    tableSeen = true;
+    return false;
+  } catch {
+    // No service key, or no database: render the page rather than take it down. The join itself reports its own failure.
+    return false;
+  }
+}
 
 // Public: the landing page's "Join" buttons lead here until Foundry opens to
 // everyone. It takes input, so like /contact it stays OFF csp.ts's
@@ -30,8 +45,7 @@ export default async function WaitlistPage() {
   // table can lag the page. Until it exists, send visitors to sign-up (what
   // the Join buttons did before) rather than show a form that cannot save.
   // Only a missing table counts; any other error renders the page.
-  const { error } = await createServiceClient().from("waitlist").select("id").limit(1); // not a HEAD request: that carries no error code
-  if (error && MISSING.includes(error.code)) redirect("/login");
+  if (await tableMissing()) redirect("/login");
 
   // No background of its own: the atmosphere is the night behind every page.
   return (
