@@ -9,7 +9,6 @@ import { DialogClose } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { MenuItem, MenuSeparator } from "@/components/ui/Popover";
 import { Notice } from "@/components/ui/Notice";
-import { Orbits } from "@/components/ui/Orbits";
 import { Panel } from "@/components/ui/Panel";
 import { Section } from "@/components/ui/Section";
 import { CardGridSkeleton, FilterBarSkeleton, FormSkeleton, PageHeaderSkeleton, RowListSkeleton, Skeleton, TableSkeleton } from "@/components/ui/Skeleton";
@@ -302,21 +301,6 @@ export function OverlaysGallery() {
             </Panel>
           </div>
           <Caption>It takes the old card&apos;s sentence as children, so adopting it changes no words. bare drops the surface (inside a Panel); compact is for a card that is not itself empty.</Caption>
-        </Block>
-
-        <Block
-          title="Orbits"
-          use="Use beside a form that adds someone to the community (the waiting list): the audiences on their orbits, and the visitor as a point of light in the outer orbit's opening. Joined, the point becomes their face and the orbit closes. Decorative; the words say what happened."
-        >
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            <div className="mx-auto w-full max-w-[16rem] py-6">
-              <Orbits />
-            </div>
-            <div className="mx-auto w-full max-w-[16rem] py-6">
-              <Orbits joined name="Ada Lovelace" />
-            </div>
-          </div>
-          <Caption>Waiting, then joined. Each orbit turns once every four or five minutes and stops under reduced motion; the moment of joining is a fade and a scale.</Caption>
         </Block>
 
         <Block

@@ -1,0 +1,126 @@
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   LUMEN · the waiting list (/waitlist). One page with one object: a cast-iron nameplate (components/waitlist/CastPlate) that the
+   visitor's name pours into, molten, and that cools to metal when they join. The plate is the page's light; everything round it is
+   quiet: solid type at real weights, plain fields, the one cream button. Its colours are the material tokens (7c in tokens.css).
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+@layer components {
+
+  /* ── The page: words and form on the left, the plate on the right; on a phone the plate sits between the head and the form,
+        so the name can be watched pouring in. Keyed to the column's own width. ── */
+  .wl { container-type: inline-size; padding-block: clamp(8px, 3cqi, 40px) clamp(48px, 7cqi, 96px); }
+  .wl__grid {
+    display: grid;
+    grid-template-areas: "head" "plate" "body";
+    row-gap: 28px;
+    align-items: center;
+  }
+  .wl__head { grid-area: head; min-width: 0; }
+  .wl__plate { grid-area: plate; min-width: 0; }
+  .wl__body { grid-area: body; min-width: 0; }
+  @container (min-width: 56rem) {
+    .wl__grid {
+      grid-template-columns: minmax(0, 27rem) minmax(0, 1fr);
+      grid-template-areas: "head plate" "body plate";
+      grid-template-rows: auto 1fr;
+      column-gap: clamp(48px, 6cqi, 104px);
+      row-gap: 36px;
+    }
+    .wl__head { align-self: end; }
+    .wl__body { align-self: start; }
+  }
+
+  /* Solid type with weight: no thin display, no small grey captions. */
+  .wl__title {
+    margin: 0;
+    color: var(--color-text-primary);
+    font-family: var(--font-display);
+    font-weight: 600;
+    font-size: clamp(2.3rem, 1.3rem + 2.8cqi, 3.5rem);
+    line-height: 0.98;
+    letter-spacing: -0.032em;
+    text-wrap: balance;
+  }
+  .wl__title:focus { outline: none; }
+  .wl__lede {
+    margin: 20px 0 0;
+    max-width: 30ch;
+    color: var(--color-text-secondary);
+    font-size: var(--text-lead);
+    line-height: 1.42;
+    text-wrap: pretty;
+  }
+  .wl__lede strong { color: var(--color-text-primary); font-weight: 500; overflow-wrap: break-word; }
+
+  .wl__form { display: grid; gap: 20px; }
+  .wl__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr)); gap: 20px 16px; }
+  .wl__form .lm-label { font-size: var(--text-body); color: var(--color-text-primary); }
+  .wl__form .lm-choice { color: var(--color-text-secondary); }
+  .wl__form .lm-choice a { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 3px; }
+  .wl__form .lm-choice__hint { font-size: var(--text-body); color: var(--color-text-secondary); }
+  /* the signature: a focused field shows the pour, a molten line along its foot, in place of the usual halo */
+  .wl__form .lm-field:focus {
+    box-shadow: 0 0 0 1px var(--color-sun), inset 0 -3px 0 var(--color-molten);
+  }
+  .wl__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 8px; }
+
+  /* ── The plate ── */
+  .wl-plate { position: relative; width: 100%; max-width: 40rem; margin-inline: auto; }
+  .wl-plate svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .wl-plate__light { lighting-color: var(--color-metal-hi); }
+  .wl-plate__shade { flood-color: var(--color-iron-deep); flood-opacity: 0.95; }
+  .wl-plate__catch { flood-color: var(--color-iron-hi); flood-opacity: 0.7; }
+  .wl-plate__ground { fill: var(--color-iron-deep); opacity: 0.9; }
+  .wl-plate__sprue { fill: var(--color-iron-deep); }
+
+  .wl-plate__mark { fill: var(--color-iron-hi); }
+  .wl-plate__word { font-family: var(--font-display); font-weight: 650; font-size: 34px; letter-spacing: -0.01em; }
+  .wl-plate__small { font-family: var(--font-sans); font-weight: 650; font-size: 19px; letter-spacing: 0.01em; }
+
+  .wl-plate__name text { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; }
+  .wl-plate__measure { visibility: hidden; }
+  .wl-plate__measure text { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; }
+  .wl-plate__ghost { fill: var(--color-iron); }
+
+  /* molten while there is a name and they have not joined; set metal once they have */
+  .wl-plate__molten { opacity: 1; transition: opacity 2.8s var(--ease-in-out) 0.25s; }
+  .wl-plate__cast { opacity: 0; transition: opacity 1.8s var(--ease-out) 0.9s; }
+  .wl-plate[data-state="cast"] .wl-plate__molten { opacity: 0; }
+  .wl-plate[data-state="cast"] .wl-plate__cast { opacity: 1; }
+  .wl-plate__spill { opacity: 0; transition: opacity var(--duration-settle) var(--ease-out); }
+  .wl-plate[data-state="molten"] .wl-plate__spill { opacity: 1; }
+  .wl-plate[data-state="cast"] .wl-plate__spill { opacity: 0; transition-duration: 2.8s; }
+
+  /* the stream: in while a name field has focus, gone up into the ladle otherwise; its streaks run downwards */
+  .wl-plate__stream {
+    transform-box: fill-box;
+    transform-origin: 50% 0;
+    transform: scaleY(0);
+    transition: transform var(--duration-slow) var(--ease-out);
+  }
+  .wl-plate[data-pouring] .wl-plate__stream { transform: scaleY(1); }
+  .wl-plate__flow-streak { fill: var(--color-molten-core); opacity: 0.45; }
+  .wl-plate[data-pouring] .wl-plate__flow { animation: wl-flow 0.6s linear infinite; }
+  .wl-plate__splash { opacity: 0; transition: opacity var(--duration-base) var(--ease-out); }
+  .wl-plate[data-pouring] .wl-plate__splash { opacity: 1; transition-delay: 0.2s; }
+
+  /* joining: the plate takes the blow, and a handful of sparks leave the letters */
+  .wl-plate[data-state="cast"] .wl-plate__body { animation: wl-thud 320ms var(--ease-out); }
+  .wl-plate__spark { stroke: var(--color-molten-core); stroke-linecap: round; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .wl-plate[data-state="cast"] .wl-plate__spark { animation: wl-spark 1.7s cubic-bezier(0.2, 0.55, 0.35, 1) var(--d) both; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wl-plate__flow, .wl-plate__body, .wl-plate__spark { animation: none !important; }
+    /* the global rule shortens durations but keeps delays, and the cooling has one: set the letters at once */
+    .wl-plate__molten, .wl-plate__cast, .wl-plate__spill, .wl-plate__splash, .wl-plate__stream { transition: none !important; }
+    .wl-plate__spark { opacity: 0; }
+  }
+}
+
+@keyframes wl-flow  { from { transform: translateY(0); } to { transform: translateY(36px); } }
+@keyframes wl-thud  { 0% { transform: none; } 30% { transform: translateY(4px); } 100% { transform: none; } }
+@keyframes wl-spark {
+  0%   { opacity: 0; transform: translate(0, 0) scale(1); }
+  6%   { opacity: 1; }
+  55%  { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 120px)) scale(0.3); }
+}

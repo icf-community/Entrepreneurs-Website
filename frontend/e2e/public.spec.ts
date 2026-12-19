@@ -63,8 +63,7 @@ test("the home page's Join button leads to the waiting list, which takes a join"
   await page.getByRole("checkbox").check();
   await page.getByRole("button", { name: "Join the waiting list" }).click();
 
-  await expect(page.getByRole("heading", { name: /you[’']re on the list, e2e/i })).toBeVisible();
-  await expect(page.getByText(/^No\. \d+/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: /you[’']re in the first pour, e2e/i })).toBeVisible();
   await expect(page.getByText(email)).toBeVisible();
 });
 

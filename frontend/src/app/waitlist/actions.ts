@@ -9,7 +9,7 @@ import { validate } from "@/lib/validation/listings";
 import { WAITLIST_CONSENT, waitlistSchema } from "@/lib/validation/waitlist";
 import { errorSummary } from "@/lib/errorSummary";
 
-type Result = { ok: true; place: number } | { ok: false; error: string };
+type Result = { ok: true } | { ok: false; error: string };
 
 // The public waiting list form. Anyone can reach it, so the order is the
 // contact form's: the schema, the captcha, then the rate limit, and only
@@ -17,9 +17,10 @@ type Result = { ok: true; place: number } | { ok: false; error: string };
 // table has no write grant for anon or authenticated: that is what stops
 // the anon key from adding rows without passing the captcha.
 //
-// A repeat join is answered exactly as the first one was (the database
-// returns the place the person already had), so the form says nothing
-// about whether an address was on the list before.
+// A repeat join is answered exactly as the first one was, so the form says
+// nothing about whether an address was on the list before. The database
+// returns the person's place in the list; it stays on the server (the page
+// does not show it).
 export async function joinWaitlist(input: unknown): Promise<Result> {
   const parsed = validate(waitlistSchema, input);
   if (!parsed.ok) return parsed;
@@ -43,14 +44,14 @@ export async function joinWaitlist(input: unknown): Promise<Result> {
   }
 
   try {
-    const { data, error } = await createServiceClient().rpc("waitlist_join", {
+    const { error } = await createServiceClient().rpc("waitlist_join", {
       p_first_name: firstName,
       p_surname: surname,
       p_email: email,
       p_consent: WAITLIST_CONSENT,
     });
     if (error) throw error;
-    return { ok: true, place: data };
+    return { ok: true };
   } catch (e) {
     // Public endpoint: never show the underlying error (it can carry
     // database internals). The schema above already ran the same checks

@@ -12,23 +12,20 @@ import { collectFieldErrors, showFieldErrors, FORM_ERROR, type FieldErrors } fro
 import { Button } from "@/components/ui/Button";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Checkbox } from "@/components/ui/Checkbox";
-import { FormActions } from "@/components/ui/FormActions";
-import { FormSection } from "@/components/ui/FormSection";
 import { Input } from "@/components/ui/Input";
-import { PageHead } from "@/components/ui/PageHead";
-import { Panel } from "@/components/ui/Panel";
-import { Orbits } from "@/components/ui/Orbits";
+import { CastPlate } from "@/components/waitlist/CastPlate";
 
-type Joined = { firstName: string; surname: string; email: string; place: number };
+type Joined = { firstName: string; email: string };
 
-// The waiting list: the page head, the form (or, once joined, the person's
-// place in the list), and the orbits beside them, where the visitor's point
-// of light becomes their face when they join.
+// The waiting list: the head, the form (or, once joined, a line saying so),
+// and the cast plate, which takes the name as it is typed and sets it when
+// they join. The look is design-system/waitlist.css.
 export default function WaitlistClient() {
   const [firstName, setFirstName] = useState("");
   const [surname, setSurname] = useState("");
   const [email, setEmail] = useState("");
   const [consent, setConsent] = useState(false);
+  const [pouring, setPouring] = useState(false);
   const [turnstileToken, setTurnstileToken] = useState("");
   const [fieldErrors, setFieldErrors] = useState<FieldErrors>({});
   const [error, setError] = useState("");
@@ -60,58 +57,62 @@ export default function WaitlistClient() {
         setError(res.error);
         return;
       }
-      const { data } = parsed;
-      setJoined({ firstName: data.firstName, surname: data.surname, email: data.email, place: res.place });
+      setPouring(false);
+      setJoined({ firstName: parsed.data.firstName, email: parsed.data.email });
       // The form is gone, so focus moves to the sentence that replaced it.
       requestAnimationFrame(() => doneRef.current?.focus());
     });
   };
 
+  // The stream runs while either name field has focus.
+  const pour = { onFocus: () => setPouring(true), onBlur: () => setPouring(false) };
+
   return (
-    <div className="lm-scene-split">
-      <div className="lm-scene-split__grid">
-        <div className="lm-scene-split__head">
-          <PageHead
-            context="Waiting list"
-            title="Get in first."
-            lede="Foundry opens to all of Imperial soon. Join the list and we'll email you the day it does."
-          />
-        </div>
-
-        <div className="lm-scene-split__scene">
-          <Orbits joined={joined !== null} name={joined ? `${joined.firstName} ${joined.surname}` : ""} />
-        </div>
-
-        <div className="lm-scene-split__body">
+    <div className="wl">
+      <div className="wl__grid">
+        <div className="wl__head">
           {joined ? (
-            <Panel tone="lit" size="lg" className="lm-ticket" role="status">
-              <h2 ref={doneRef} tabIndex={-1} className="lm-ticket__title">
-                You&apos;re on the list, {joined.firstName}.
-              </h2>
-              <p className="lm-ticket__place">
-                <span className="lm-ticket__label">Your place</span>
-                <span className="lm-ticket__number">No. {joined.place.toLocaleString("en-GB")}</span>
+            <div role="status">
+              <h1 ref={doneRef} tabIndex={-1} className="wl__title">
+                You&apos;re in the first pour, {joined.firstName}
+              </h1>
+              <p className="wl__lede">
+                We&apos;ll email <strong>{joined.email}</strong> the day Foundry opens to everyone.
               </p>
-              <p className="lm-ticket__line">
-                We&apos;ll email <span className="text-text-primary">{joined.email}</span> when Foundry opens.
-              </p>
-              <div className="lm-ticket__actions">
-                <ButtonLink href="/" variant="ghost" size="md">
-                  Back to home
-                </ButtonLink>
-              </div>
-            </Panel>
+            </div>
           ) : (
-            <FormSection as="form" ref={formRef} onSubmit={handleSubmit} noValidate aria-label="Join the waiting list">
+            <>
+              <h1 className="wl__title">Be in the first pour</h1>
+              <p className="wl__lede">
+                Foundry opens to every Imperial student soon. Put your name down and we&apos;ll email you the day it does.
+              </p>
+            </>
+          )}
+        </div>
+
+        <div className="wl__plate">
+          <CastPlate firstName={firstName} surname={surname} pouring={pouring} cast={joined !== null} />
+        </div>
+
+        <div className="wl__body">
+          {joined ? (
+            <div className="wl__actions">
+              <ButtonLink href="/" variant="ghost" size="md">
+                Back to home
+              </ButtonLink>
+            </div>
+          ) : (
+            <form ref={formRef} onSubmit={handleSubmit} noValidate aria-label="Join the waiting list" className="wl__form">
               {error && <ErrorBanner>{error}</ErrorBanner>}
 
-              <div className="lm-scene-split__pair">
+              <div className="wl__pair">
                 <Field label="First name" error={fieldErrors.firstName}>
                   <Input
                     id="firstName"
                     type="text"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
+                    {...pour}
                     maxLength={80}
                     autoComplete="given-name"
                     required
@@ -123,6 +124,7 @@ export default function WaitlistClient() {
                     type="text"
                     value={surname}
                     onChange={(e) => setSurname(e.target.value)}
+                    {...pour}
                     maxLength={80}
                     autoComplete="family-name"
                     required
@@ -130,7 +132,7 @@ export default function WaitlistClient() {
                 </Field>
               </div>
 
-              <Field label="Imperial email" hint="@imperial.ac.uk or @ic.ac.uk" error={fieldErrors.email}>
+              <Field label="Imperial email" error={fieldErrors.email}>
                 <Input
                   id="email"
                   type="email"
@@ -155,7 +157,7 @@ export default function WaitlistClient() {
                   label={WAITLIST_CONSENT}
                   hint={
                     <>
-                      How we use your details: <Link href="/privacy">privacy policy</Link>.
+                      How we use your details: <Link href="/privacy">privacy policy</Link>
                     </>
                   }
                   required
@@ -165,12 +167,12 @@ export default function WaitlistClient() {
 
               {turnstileConfigured && <TurnstileWidget onToken={setTurnstileToken} />}
 
-              <FormActions>
-                <Button type="submit" loading={pending} variant="primary" size="lg" lit>
+              <div className="wl__actions">
+                <Button type="submit" loading={pending} variant="primary" size="lg">
                   Join the waiting list
                 </Button>
-              </FormActions>
-            </FormSection>
+              </div>
+            </form>
           )}
         </div>
       </div>

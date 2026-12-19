@@ -199,23 +199,6 @@ sentence as `children`, so adopting it changes no words:
 `icon`, `title` (`titleAs` for a heading), `action`, `size="compact"` (inside a card that is not itself empty), `bare` (no surface of its own: inside a Panel, which must never hold
 another panel). A server component. The copy lives in `children` in its own element, so a spec's `getByText(/^Nothing yet\./)` still finds it.
 
-### Orbits and Ticket (`ui/Orbits.tsx`, `.lm-ticket`)
-
-The community without WebGL, for the page that adds someone to it (`/waitlist`): the roundel at the centre with the warm core behind it, the six audience glyphs on two orbits
-turning the opposite ways (four and five minutes a turn, each glyph kept upright), and an outer orbit with **one opening at the top**, like the logo's ring. In the opening waits a
-point of warm light: the visitor. `joined` turns the point into their face (`Avatar`, in their person light), sends one ring out of it, and closes the outer orbit in amber.
-Decorative (`aria-hidden`); every length is a share of the scene's width (`cqi`), so it draws the same at any size. The loops stop under reduced motion and the joining lands on
-its end state.
-
-```tsx
-<Orbits />                                  // waiting
-<Orbits joined name="Ada Lovelace" />       // in
-```
-
-`.lm-scene-split` pairs a page head and a form with the scene: one column (head, form, scene) until its own column has room for two, then words and form on the left and the
-scene beside them. `.lm-ticket` is the answer a form gives when it hands someone a place: a lit `Panel` with the title, a hairline with its end lit, the place in the display face,
-and one line.
-
 ### Spinner and Updating (`ui/Spinner.tsx`, `ui/Updating.tsx`)
 
 `Spinner` is the orbit glyph turning (`size` `sm`/`md`/`lg`, takes the colour of its text). It **keeps turning, slowly, under reduced motion**: a frozen spinner reads as a hung
@@ -237,7 +220,6 @@ class `animate-pulse` (`home.spec` asserts there are none left once a page has s
 `lm-dialog` `lm-dialog__panel` `lm-wash` (the backdrop's wash, for a static specimen), `lm-sheet` `lm-sheet__layer` `lm-sheet__panel` `lm-sheet__head` `lm-sheet__title`,
 `lm-pop` `lm-pop__trigger` `lm-pop__item` `lm-pop__sep`, `lm-tip` `lm-tip__bubble` `lm-infotip`, `lm-toasts` `lm-toast` `lm-toast__timer`,
 `lm-notice` (`data-tone`, `data-shape`) `lm-notice__icon` `lm-notice__text` `lm-notice__action` `lm-notice__x`, `lm-empty` (`data-size`, `data-bare`) `lm-empty__glyph`,
-`lm-orbits` (`data-joined`) `lm-orbits__ring` `lm-orbits__body` `lm-orbits__you`, `lm-scene-split`, `lm-ticket`,
 `lm-spinner` `lm-updating`, `lm-skel` (`data-shape`) `lm-skel-head`. Variants are data attributes (`data-tone`, `data-kind`, `data-side`, `data-open`), never long utility strings.
 (`.lm-scrim` is the shell's, for the navigation drawer: the overlay wash is `.lm-wash`.)
 
