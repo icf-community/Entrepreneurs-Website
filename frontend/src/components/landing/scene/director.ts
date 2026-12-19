@@ -9,7 +9,7 @@ import { APPLY, AUDIENCE_GLYPH, COMMUNITY, EVENTS, EVENT_GLYPH, KIND_GLYPH, OPPO
 import { clamp, ease, lerp, sstep } from "./motion";
 import { COMM, DIAL, GATE, GATE_C, ORBITS, SAT, SEVENTH, SPIRAL, SPIRAL_C, TAU, orbitPoint, ringPoint, seventhQuat, type Ring } from "./world";
 import type { Cam } from "./cam";
-import type { Body, Dock, Entry, Frame, FrameInput, FrameScroll, Geometry, Masked, Pose, Rect4, StageState, TextRect } from "./types";
+import type { Body, Dock, Entry, Frame, FrameInput, FrameScroll, Geometry, Masked, Pose, StageState, TextBox, TextRect } from "./types";
 
 const D = Math.PI / 180;
 const lerpAngle = (a: number, b: number, t: number): number => a + ((((b - a + Math.PI) % TAU) + TAU) % TAU - Math.PI) * t;
@@ -65,6 +65,31 @@ export function tightText(root: Element): { left: number; right: number } | null
   return l < r ? { left: l, right: r } : null;
 }
 
+/** The box of the words inside a block, in viewport px: its lines of text (not the visually hidden ones), its drawings and its controls. A block spans its
+ * column and carries its padding; the words often do not. */
+function tightBox(root: Element): { left: number; top: number; right: number; bottom: number } | null {
+  let l = 1e9;
+  let t = 1e9;
+  let r = -1e9;
+  let b = -1e9;
+  const add = (q: DOMRect): void => {
+    if (q.width < 1 || q.height < 1) return;
+    l = Math.min(l, q.left);
+    t = Math.min(t, q.top);
+    r = Math.max(r, q.right);
+    b = Math.max(b, q.bottom);
+  };
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const rg = document.createRange();
+  for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+    if (!/\S/.test(n.nodeValue ?? "") || n.parentElement?.closest(".sr-only")) continue;
+    rg.selectNodeContents(n);
+    for (const q of rg.getClientRects()) add(q);
+  }
+  for (const e of root.querySelectorAll("svg, button, a")) add(e.getBoundingClientRect());
+  return l < r && t < b ? { left: l, top: t, right: r, bottom: b } : null;
+}
+
 export interface DirectorEnv {
   /** Where the three satellites take off: the Opportunities tick of the rail (a point on the gauge on a phone). */
   launch?: () => { x: number; y: number; w: number } | undefined;
@@ -74,13 +99,23 @@ interface Spot {
   th: number;
   sign: number;
 }
+/** A desktop station's pose fitted to its words: a shift (px) and a scale about the pose's centre (see fitStation). */
+interface Fit {
+  dx: number;
+  dy: number;
+  s: number;
+}
+const NOFIT: Fit = { dx: 0, dy: 0, s: 1 };
+// Where a desktop station's words sit beside its scene (the side its leader lines leave from), and the room kept between the lit body and them.
+// A phone keeps every station's words below its scene.
+const WORDS: Record<string, "right" | "left" | "below"> = { "who-we-are": "right", community: "below", opportunities: "left", events: "right", apply: "below" };
 
 export interface Director {
   measure(st: StageState): Geometry;
   measureStatic(w: number, h: number, rects?: { left: number; right: number; top: number; bottom: number }[], copyRight?: number, railR?: number): Geometry;
   frame(st: FrameScroll, t: number, inp: FrameInput, camObj: Cam): Frame;
   readonly G: Geometry | null;
-  focusIndex(list: Entry[], yr: number): number;
+  focusIndex(list: Entry[], yr: number, yr0?: number): number;
 }
 
 export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Director {
@@ -115,11 +150,16 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
     const rects: TextRect[] = [...root.querySelectorAll<HTMLElement>(RECT_SEL)]
       .map((el) => {
         const r = el.getBoundingClientRect();
-        return { el, host: el.closest(HOST_SEL) as Masked | null, top: r.top + sy, bottom: r.bottom + sy, left: r.left, right: r.right };
+        const tb = tightBox(el) ?? r;
+        const tight = { left: Math.max(r.left, tb.left), top: Math.max(r.top, tb.top) + sy, right: Math.min(r.right, tb.right), bottom: Math.min(r.bottom, tb.bottom) + sy };
+        return { el, host: el.closest(HOST_SEL) as Masked | null, top: r.top + sy, bottom: r.bottom + sy, left: r.left, right: r.right, tight };
       })
       .filter((r) => r.right - r.left > 8 && r.bottom - r.top > 8);
     // the rail is on the right edge: its width is what the scene gives up (a phone's is a 40 px gauge), and a phone's header is a bar the scene sits under
     const railR = root.querySelector("#rail")?.getBoundingClientRect().width ?? 0;
+    // the screen's real height, which the scene is projected onto: the fixed stage's own. On a phone it grows past the layout's height while the address bar is away
+    // (vh, what the poses and the reading lines are measured in, stays): drawn to the layout's height instead, the scene would be stretched and slip under its words.
+    const sh = root.querySelector<HTMLElement>(".stage")?.clientHeight || vh;
     const hdr = compact ? (root.querySelector("#nav")?.getBoundingClientRect().height ?? 0) : 0;
     const uw = vw - railR;
     // reading line per station (fraction of the viewport height) and whether the station's text lives in the bottom band
@@ -167,7 +207,7 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
         if (e) copyRight = Math.max(copyRight, e.getBoundingClientRect().right);
       }
     }
-    G = { vw, vh, compact, railR, uw, hdr, RLs, band, hold, T: secTop, entries, rects, s0, sy, dock, ctaCy, pickerCy, exCy, ctaBox, ctaHost, copyRight, copyTop };
+    G = { vw, vh, sh, compact, railR, uw, hdr, RLs, band, hold, T: secTop, entries, rects, s0, sy, dock, ctaCy, pickerCy, exCy, ctaBox, ctaHost, copyRight, copyTop };
     // the hero's formation and the rings' spotlights are solved against this geometry (where the words are, how wide the screen is): a new measurement, such as the one
     // after the web fonts settle, may move the words without changing the size of the screen, so they are solved again
     heroThetaCache.key = "";
@@ -179,18 +219,20 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
   function measureStatic(w: number, h: number, rects: { left: number; right: number; top: number; bottom: number }[] = [], copyRight = 0, railR = 0): Geometry {
     const copyTop = rects.length && w < 900 ? Math.min(...rects.map((r) => r.top)) : 0; // a phone's hero: where its words start (the poster is full-bleed behind them)
     G = {
-      vw: w, vh: h, compact: w < 900, railR, uw: w - railR, hdr: 0, RLs: STATIONS.map(() => 0.5), band: STATIONS.map(() => false), hold: 0.12 * h, T: STATIONS.map((_, i) => i * h), entries: {},
-      rects: rects.map((r) => ({ el: { closest: () => true }, host: null, ...r })), s0: STATIONS.map(() => 0), sy: 0, dock: [], ctaCy: null, pickerCy: null, exCy: [], ctaBox: null, ctaHost: null, copyRight, copyTop,
+      vw: w, vh: h, sh: h, compact: w < 900, railR, uw: w - railR, hdr: 0, RLs: STATIONS.map(() => 0.5), band: STATIONS.map(() => false), hold: 0.12 * h, T: STATIONS.map((_, i) => i * h), entries: {},
+      rects: rects.map((r) => ({ el: { closest: () => true }, host: null, ...r, tight: r })), s0: STATIONS.map(() => 0), sy: 0, dock: [], ctaCy: null, pickerCy: null, exCy: [], ctaBox: null, ctaHost: null, copyRight, copyTop,
     };
     return G;
   }
 
   // ── focus index: where the reading line sits among a station's entries; integer = dwelling on that entry ───────
-  function focusIndex(list: Entry[], yr: number): number {
+  /** yr0: the reading line at the station's start. The approach to the first entry runs from -0.5 there (where the handoff into the station left the
+   * formation) to 0 at the entry, over at most 0.95 screens, so the formation never jumps as the station begins, however close its first entry sits. */
+  function focusIndex(list: Entry[], yr: number, yr0 = -Infinity): number {
     const n = list.length;
     if (!n) return 0;
     const e0 = list[0].cy;
-    if (yr <= e0) return -0.5 * clamp((e0 - yr) / (0.95 * g().vh));
+    if (yr <= e0) return -0.5 * sstep(0, 1, (e0 - yr) / Math.max(1, Math.min(0.95 * g().vh, e0 - yr0)));
     if (yr >= list[n - 1].cy) return n - 1;
     for (let k = 0; k < n - 1; k++) {
       const a = list[k].cy;
@@ -229,13 +271,24 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
     return sp.th + sp.sign * WHO_K * (j - c);
   };
   // the other rings are steeper or wider: their spotlight is found on screen, at the station's own camera (see solveSpots())
-  const spot = { comm: { th: 0, sign: 1 } as Spot, sat: { th: 0, sign: 1 } as Spot, moon: { th: 0, sign: 1 } as Spot, hold: 0, key: "" };
+  const spot = { comm: { th: 0, sign: 1 } as Spot, sat: { th: 0, sign: 1 } as Spot, moon: { th: 0, sign: 1 } as Spot, hold: 0, fit: [] as Fit[], key: "" };
   const commAt = (m: number, c: number): number => spot.comm.th + spot.comm.sign * COMM_K * (m - c);
   const satAt = (j: number, c: number): number => spot.sat.th + spot.sat.sign * SAT_K * (j - c);
   const moonAt = (j: number, c: number): number => spot.moon.th + spot.moon.sign * MOON_K * (j - c);
+  /** The visitor's spiral at progress u (0 far out, 1 holding beside the system), in the seventh orbit's plane (q7). */
+  const spiralAt = (u: number, q7: Quaternion, out: Vector3): Vector3 => {
+    const SP = g().compact ? SPIRAL_C : SPIRAL;
+    const e = Math.max(0, 1 - u);
+    const r = SP.rHold + (SP.rFar - SP.rHold) * Math.pow(e, 1.5);
+    const th = spot.hold - SP.turn * Math.pow(e, 1.2);
+    return out.set(Math.cos(th) * r, Math.sin(th) * r, 0).applyQuaternion(q7);
+  };
+  const q7Apply = new Quaternion();
+  const gqFit = new Quaternion();
+  const vFit = new Vector3();
   /** angle of the ring point that is extreme on screen: pick(sx, sy) returns the score to MAXIMISE. */
   function solveScreen(ring: Ring, cam: Cam, pose: Pose, pick: (x: number, y: number) => number): Spot {
-    cam.set(pose, g().vw, g().vh);
+    cam.set(pose, g().vw, g().sh);
     const tmp = { x: 0, y: 0 };
     const at = (th: number) => cam.toScreen(ringPoint(ring, th, v1), tmp);
     let best = 0;
@@ -252,7 +305,7 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
     return { th: best, sign: 1 };
   }
   function solveSpots(cam: Cam): void {
-    const key = `${g().vw}x${g().vh}`;
+    const key = `${g().vw}x${g().vh}x${g().sh}`;
     if (spot.key === key) return;
     const pc = POSES.community();
     const po = POSES.opportunities();
@@ -270,7 +323,7 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
       const pa = POSES.apply();
       const q = seventhQuat(0, WHO_TILT);
       const tmp = { x: 0, y: 0 };
-      cam.set(pa, g().vw, g().vh);
+      cam.set(pa, g().vw, g().sh);
       let best = 0;
       let bs = -1e9;
       for (let s2 = 0; s2 < 720; s2++) {
@@ -284,11 +337,125 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
       }
       spot.hold = best;
     }
+    spot.fit = STATIONS.map((_, k) => fitStation(k, cam));
     spot.key = key;
+  }
+
+  /** Where station k's body for entry j stands while j is read, and its size then (world units). cam: the station's camera (a gate's glyph rides the top of its
+   * rim on screen). */
+  function focusBody(k: number, j: number, cam: Cam, out: Vector3): number {
+    const c = g().compact;
+    if (k === 1) {
+      orbitPoint(j, whoAt(j, j), 0, WHO_TILT, out);
+      return (c ? 0.4 : 0.36) * 1.55;
+    }
+    if (k === 5) {
+      // the gate the visitor stands in while step j is read: its glyph is at the rim's highest point on screen
+      const gu = (c ? GATE_C : GATE).u;
+      seventhQuat(0, WHO_TILT, q7Apply);
+      spiralAt(gu[j], q7Apply, v2);
+      spiralAt(gu[j] + 0.012, q7Apply, vFit).sub(v2).normalize();
+      gqFit.setFromUnitVectors(Z, vFit);
+      const tmp = { x: 0, y: 0 };
+      let ty = 1e9;
+      for (let n = 0; n < 24; n++) {
+        const a = (n / 24) * TAU;
+        vFit.set(Math.cos(a) * GATE.r, Math.sin(a) * GATE.r, 0).applyQuaternion(gqFit).add(v2);
+        const q = cam.toScreen(vFit, tmp);
+        if (q.y < ty) {
+          ty = q.y;
+          out.copy(vFit);
+        }
+      }
+      return (c ? 0.5 : 0.46) * 1.45;
+    }
+    if (k === 2) ringPoint(COMM, commAt(j, j), out);
+    else if (k === 3) ringPoint(SAT, satAt(j, j), out);
+    else ringPoint(DIAL, moonAt(j, j), out);
+    return c ? 0.46 * 1.5 : k === 3 ? 0.42 * 1.5 : 0.44 * 1.5;
+  }
+  const STATION_RING: (Ring | null)[] = [null, null, COMM, SAT, DIAL, null, null];
+  /** The box the scene of station k fills on screen at pose P: its rings and the whole mark. */
+  function sceneBox(k: number, P: Pose, cam: Cam): [number, number, number, number] {
+    cam.set(P, g().vw, g().sh);
+    const tmp = { x: 0, y: 0 };
+    const b: [number, number, number, number] = [P.cx - 1.12 * P.R, P.cy - MARK.top * P.R, P.cx + 1.12 * P.R, P.cy + 1.12 * P.R];
+    const add = (v: Vector3): void => {
+      const q = cam.toScreen(v, tmp);
+      b[0] = Math.min(b[0], q.x);
+      b[1] = Math.min(b[1], q.y);
+      b[2] = Math.max(b[2], q.x);
+      b[3] = Math.max(b[3], q.y);
+    };
+    const ring = STATION_RING[k];
+    for (let n = 0; n < 48; n++) {
+      const th = (n / 48) * TAU;
+      for (let i = 0; i < 6; i++) add(orbitPoint(i, th, P.flat, P.tilt, v1));
+      if (ring) add(ringPoint(ring, th, v1));
+    }
+    return b;
+  }
+  /** A station's scene is drawn for a tall screen: on a shorter or narrower one the body that an entry is about would stand on that entry's own words (and give
+   * way to them, so it would be hidden while it is read), or off the screen. The scene moves away from its words until each lit body keeps its room (24 px on a
+   * desktop, where a leader line runs between them; 12 px on a phone) clear of its entry for the whole time the entry holds the reading line, and shrinks only when
+   * moving would push it further off the screen than it was drawn (under a phone's header), or a lit body would be cut by the edge. */
+  function fitStation(k: number, cam: Cam): Fit {
+    const G_ = g();
+    const id = STATIONS[k];
+    const side = G_.compact ? (k >= 1 && k <= 5 ? "below" : undefined) : WORDS[id];
+    const list = G_.entries[id] ?? [];
+    if (!side || !list.length) return NOFIT;
+    const gap = G_.compact ? 12 : 24;
+    const RLv = G_.RLs[k] * G_.vh;
+    const pose = POSES[POSE_ID[k]];
+    const tmp = { x: 0, y: 0, depth: 1, k: 1 };
+    const b0 = sceneBox(k, pose(0), cam);
+    const top = G_.compact ? G_.hdr + 6 : 24;
+    const edge = side === "right" ? Math.min(b0[0], 16) : side === "left" ? Math.max(b0[2], G_.uw - 16) : Math.min(b0[1], top);
+    const lit: number[] = [];
+    // the small "Example" marker just above a station's first entry is words too (a phone keeps it in the band with that entry)
+    const ex = side === "below" ? G_.rects.find((r) => r.el.closest(".ex") && r.el.closest(`#${id}`) && r.bottom <= list[0].txTop + 1)?.tight : undefined;
+    for (let s = 1; ; s -= 0.025) {
+      let t = 0;
+      lit.length = 0;
+      for (let j = 0; j < list.length; j++) {
+        const e = list[j];
+        const P = pose(j);
+        P.R *= s;
+        cam.set(P, G_.vw, G_.sh);
+        const size = focusBody(k, j, cam, v1);
+        const p = cam.toScreen(v1, tmp);
+        const rb = (size * p.k) / 2;
+        lit.push(p.x, p.y, rb);
+        const rr = rb + gap;
+        const off = RLv - e.cy; // page y to screen y while the entry's centre is on the reading line; it travels hold px either way while it is read
+        if (side === "below") {
+          if (j === 0 && ex && p.x + rr >= ex.left - 8 && p.x - rr <= ex.right + 8) t = Math.max(t, p.y + rr - (ex.top + off - G_.hold - 6));
+          if (p.x + rr < e.txLeft - 8 || p.x - rr > e.txRight + 8) continue;
+          t = Math.max(t, p.y + rr - (e.txTop + off - G_.hold - 14));
+        } else {
+          if (p.y + rr < Math.min(e.txTop, e.cy - 22) + off - G_.hold || p.y - rr > Math.max(e.txBottom, e.cy + 22) + off + G_.hold) continue;
+          t = Math.max(t, side === "right" ? p.x + rr - (e.left - 8) : e.right + 8 - (p.x - rr));
+        }
+      }
+      const P0 = pose(0);
+      P0.R *= s;
+      const b = sceneBox(k, P0, cam);
+      const dx = side === "right" ? -t : side === "left" ? t : 0;
+      const dy = side === "below" ? -t : 0;
+      let ok = side === "right" ? b[0] - t >= edge : side === "left" ? b[2] + t <= edge : b[1] - t >= edge;
+      for (let i = 0; ok && i < lit.length; i += 3) {
+        const x = lit[i] + dx;
+        const y = lit[i + 1] + dy;
+        const r = lit[i + 2] + 8;
+        ok = x - r >= 0 && x + r <= G_.uw && y - r >= (G_.compact ? G_.hdr : 0);
+      }
+      if (ok || s <= 0.6) return { dx, dy, s };
+    }
   }
   /** +1 if increasing the angle moves the point so that the *next* body arrives from the back/top of the screen, else -1. */
   function travel(ring: Ring, cam: Cam, pose: Pose, th: number): number {
-    cam.set(pose, g().vw, g().vh);
+    cam.set(pose, g().vw, g().sh);
     const a = cam.toScreen(ringPoint(ring, th - 0.05, v1), { x: 0, y: 0 });
     const b = cam.toScreen(ringPoint(ring, th + 0.05, v2), { x: 0, y: 0 });
     // convention: bodies pass the spotlight moving "down" or "left→right" along the ring front; we want the successor to come from above/back, so it should
@@ -299,10 +466,13 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
   const heroThetaCache: { key: string; th: number[] | null } = { key: "", th: null };
   /** Hero formation: the Phase 1 search, so all six sit clear of the words, the mark and the rail at the settled pose. */
   function heroTheta(cam: Cam, pose: Pose): number[] {
-    const key = `${g().vw}x${g().vh}`;
+    const key = `${g().vw}x${g().vh}x${g().sh}`;
     if (heroThetaCache.key === key && heroThetaCache.th) return heroThetaCache.th;
-    cam.set(pose, g().vw, g().vh);
-    const copy = g().rects.filter((r) => r.el.closest(".st-hero")).map((r) => [r.left - 50, r.top - 56, r.right + 40, r.bottom + 40]);
+    cam.set(pose, g().vw, g().sh);
+    // the words, and on a desktop the room above them that they climb into while the formation still holds (the anticipation and the slow start of the handoff):
+    // a body placed there would be covered by the headline within the first few lines of scroll
+    const lift = g().compact ? 0 : g().s0[0] + 0.15 * g().vh;
+    const copy = g().rects.filter((r) => r.el.closest(".st-hero")).map((r) => [r.left - 50, r.top - 56 - lift, r.right + 40, r.bottom + 40]);
     const placed: [number, number][] = [];
     const out: number[] = [];
     const tmp = { x: 0, y: 0 };
@@ -403,14 +573,21 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
   };
   const startC = (k: number): number => (k >= 1 && k <= 5 ? -0.5 : 0);
   const endC = (k: number, n: number): number => (k >= 1 && k <= 5 ? Math.max(0, n - 1) : 0);
-  const poseOf = (k: number, c: number): Pose => POSES[POSE_ID[k]](c);
+  const poseOf = (k: number, c: number): Pose => {
+    const P = POSES[POSE_ID[k]](c);
+    const f = spot.fit[k] ?? NOFIT;
+    P.cx += f.dx;
+    P.cy += f.dy;
+    P.R *= f.s;
+    return P;
+  };
 
   // ── the frame ────────────────────────────────────────────────────────────────────────────────────────────────
   const F: Frame = {
     cam: { yaw: 0, pitch: 0, R: 100, cx: 0, cy: 0 }, tilt: 0, flat: 0, time: 0, build: 1, flow: 0, loose: 0, streak: 0, sdx: 0, sdy: 1, pulse: 0, sky: 1, markA: 1, skyYaw: 0, skyPitch: 0, core: 0, coreSwell: 0, railX: 0,
     k: 0, w: 0, c: 0, S: 0, n: 0,
     orbits: ORBITS.map(() => ({ a: 1, hi: 0, line: 0.1 })), seventh: { a: 0, hi: 0, line: 0, build: 1 }, comm: { a: 0, hi: 0, build: 0, line: 0 }, sat: { a: 0, hi: 0, build: 0, line: 0 }, dial: { a: 0, hi: 0, line: 0, build: 1 },
-    bodies: [], trail: null, rects: [], tg: [], gates: [0, 1, 2].map(() => ({ x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1, a: 0, hi: 0, build: 1 })), dock: [{ gone: false, press: 0 }, { gone: false, press: 0 }, { gone: false, press: 0 }], visitor: null,
+    bodies: [], trail: null, rects: [], tg: [], gates: [0, 1, 2].map(() => ({ x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 1, a: 0, hi: 0, build: 1 })), dock: [0, 1, 2].map(() => ({ gone: false, press: 0, fly: 0 })), visitor: null,
   };
   const pA = {} as Pose;
   const pB = {} as Pose;
@@ -430,15 +607,21 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
     return b;
   };
 
-  /** Where the viewport meets the cached text rectangles, in viewport px. */
-  function visibleRects(sy: number): Rect4[] {
-    const out: Rect4[] = [];
+  /** Where the viewport meets the cached text rectangles, in viewport px, each with how present its words are (a block fading out keeps less clear).
+   * out: the blocks (the dust thins over them); words: the words' own boxes (the bodies keep clear of them). */
+  const keepRects: TextBox[] = [];
+  function visibleRects(sy: number, words: TextBox[]): TextBox[] {
+    const out: TextBox[] = [];
+    words.length = 0;
     for (const r of g().rects) {
       const t = r.top - sy;
       const b = r.bottom - sy;
-      if (b < -40 || t > g().vh + 40) continue;
-      if (r.host && r.host._m === 0) continue; // words that are switched off keep nothing clear
-      out.push([r.left - 8, t - 6, r.right + 8, b + 6]);
+      if (b < -40 || t > g().sh + 40) continue;
+      const k = r.host?._m ?? 1;
+      if (k < 0.01) continue; // words that have faded out keep nothing clear
+      out.push([r.left - 8, t - 6, r.right + 8, b + 6, k]);
+      const q = r.tight;
+      words.push([q.left - 8, q.top - sy - 6, q.right + 8, q.bottom - sy + 6, k]);
     }
     return out;
   }
@@ -449,7 +632,7 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
     F.tg = [];
     F.trail = null;
     F.visitor = null;
-    const { vw, vh } = g();
+    const { vw, vh, sh } = g();
     const ys = st.ys;
     const last = STATIONS.length - 1;
     const force = inp.force; // a poster: station k settled, focus c, pose placed by the caller (the static page)
@@ -467,12 +650,13 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
     const RL = g().RLs[k];
     const yr = ys + RL * vh;
     const list = g().entries[STATIONS[k]] ?? [];
-    if (!force) c = focusIndex(list, yr);
+    if (!force) c = focusIndex(list, yr, g().T[k] + RL * vh);
     F.k = k;
     F.w = w;
     F.c = c;
     F.S = S;
     F.n = list.length;
+    solveSpots(camObj); // the rings' spotlights and the stations' fits, for this geometry (cached)
 
     // pose
     let P: Pose;
@@ -510,35 +694,47 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
     // carry the story; it ignites as the stars condense, breathes on a slow clock (11 s) and swells when Join locks the visitor in.
     F.core = lerp(CORE[k], CORE[Math.min(k + 1, last)], sstep(0, 1, w)) * sstep(0.3, 1, inp.build) * (1 + inp.drift * 0.05 * Math.sin(t * 0.57));
     F.coreSwell = inp.join?.flash ?? 0;
-    camObj.set({ yaw: F.cam.yaw, pitch: F.cam.pitch, R: F.cam.R, cx: F.cam.cx, cy: F.cam.cy }, vw, vh);
-    const rr = visibleRects(st.y);
-    F.rects = rr;
+    camObj.set({ yaw: F.cam.yaw, pitch: F.cam.pitch, R: F.cam.R, cx: F.cam.cx, cy: F.cam.cy }, vw, sh);
+    F.rects = visibleRects(st.y, keepRects);
+    const rr = keepRects;
 
     // ── ring visibility by station coordinate S ─────────────────────────────────────────────────────────────
-    const inWho = k === 1 && w < 0.5 && c >= 0;
+    // How much a station's entries hold the light: none until the reading line leaves the station's start (c -0.5), all of it from the first entry, and
+    // none again once the handoff is a third of the way on. Every lit body, ring and line follows these weights, so nothing switches at a threshold.
+    const lead = sstep(-0.5, 0, c);
+    const litK = 1 - sstep(0.3, 0.5, w);
+    const lit = (K: number, j: number): number => (k === K ? clamp(1 - Math.abs(c - j) * 1.4) * lead * litK : 0);
+    const ww = k === 1 ? lead * litK : 0; // the six: how much the formation is "reading" (one lit, the rest dimmed)
+    const cWho = k === 1 ? c : k > 1 ? 5 : -0.5;
+    // the hero's audience row: how lit each audience is (the live page eases it as a glyph is pointed at), and how much any is; it gives way as the page leaves the hero
+    const audW = (i: number): number => (S < 1 ? (inp.aud ? inp.aud[i] : inp.focusAud === i ? 1 : 0) * (1 - sstep(0.6, 1, S)) : 0);
+    let audAny = 0;
+    for (let i = 0; i < 6; i++) audAny = Math.max(audAny, audW(i));
     for (let i = 0; i < 6; i++) {
       const o = F.orbits[i];
       let hi = 0;
       let a = 1;
-      if (inWho) {
-        const on = clamp(1 - Math.abs(c - i));
-        hi = on;
-        a = lerp(0.42, 1, on);
-      } else if (S < 1 && inp.focusAud >= 0) {
-        hi = inp.focusAud === i ? 1 : 0;
-        a = inp.focusAud === i ? 1 : 0.35;
-      } else if (S > 1.5) a = lerp(1, 0.5, sstep(1.5, 2.2, S));
+      const fa = audW(i);
+      if (audAny > 0) {
+        hi = fa;
+        a = 1 - 0.65 * audAny * (1 - fa);
+      } else if (S > 1) a = lerp(1, 0.5, sstep(1, 1.5, S)); // the six step back as the page moves on to the members
+      if (ww > 0) {
+        const on = clamp(1 - Math.abs(cWho - i));
+        hi = lerp(hi, on, ww);
+        a = lerp(a, lerp(0.42, 1, on), ww);
+      }
       if (S > 3.6) a = lerp(a, 0.9, sstep(3.6, 4.3, S)); // events: the orbits become the dial's tracks
       if (S > 4.7) a = lerp(a, 0.55, sstep(4.7, 5.4, S));
       o.a = a;
       o.hi = hi;
-      o.line = S < 1 ? (inp.focusAud >= 0 ? (inp.focusAud === i ? 0.5 : 0.04) : 0.1) : 0.07 + hi * 0.4;
+      o.line = lerp(0.1, 0.07, sstep(0.6, 1, S)) - 0.06 * audAny + 0.46 * fa + (ww > 0 ? 0.4 * hi : 0);
     }
     // community ring condenses out of the dust as the camera arrives, then recedes
     const commA = sstep(1.35, 1.95, S) * (1 - sstep(2.5, 3.1, S) * 0.62) * (1 - sstep(4.1, 4.6, S));
     F.comm.a = commA;
     F.comm.build = sstep(1.3, 1.95, S);
-    F.comm.hi = k === 2 && w < 0.5 && c >= 0 ? 0.25 : 0;
+    F.comm.hi = k === 2 ? 0.25 * lead * litK : 0;
     F.comm.line = 0.1 * commA;
     // satellites ring: three bodies launched from the rail's Opportunities tick
     const satA = sstep(2.4, 2.8, S) * (1 - sstep(3.55, 4.2, S) * 0.85);
@@ -557,19 +753,27 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
 
     // ── bodies ─────────────────────────────────────────────────────────────────────────────────────────────────
     const hero = heroTheta(camObj, POSES.hero());
-    solveSpots(camObj);
-    camObj.set({ yaw: F.cam.yaw, pitch: F.cam.pitch, R: F.cam.R, cx: F.cam.cx, cy: F.cam.cy }, vw, vh);
+    camObj.set({ yaw: F.cam.yaw, pitch: F.cam.pitch, R: F.cam.R, cx: F.cam.cx, cy: F.cam.cy }, vw, sh);
     const appear = ease.outCubic(clamp((build - 0.55) / 0.35));
-    // bodies and labels give way to the whole mark: the circle that holds ring and rocket (MARK.rho radii, MARK.c above the ring's centre)
-    const markDisc = (sc: { x: number; y: number }, pad = 1.0): number => 1 - clamp((Math.hypot(sc.x - F.cam.cx, sc.y - (F.cam.cy - MARK.c * F.cam.R)) - MARK.rho * F.cam.R * pad) / (F.cam.R * 0.55));
-    const keepClear = (sc: { x: number; y: number }, nearMark: number): number => {
-      let keep = lerp(1, 0.06, nearMark);
-      for (const r of rr) if (sc.x > r[0] - 34 && sc.x < r[2] + 34 && sc.y > r[1] - 34 && sc.y < r[3] + 34) keep *= 0.04;
+    // A body gives way to the whole mark (the circle that holds ring and rocket: MARK.rho radii, MARK.c above the ring's centre) and to words, each over a soft
+    // edge as wide as the body itself: itself again once its rim is clear, all but gone once its centre is a quarter of its radius inside. So one that slides past
+    // dims and returns instead of blinking, and one that only stands near keeps its light. Words that are fading out ask for less room.
+    const keepClear = (sc: { x: number; y: number; depth: number }, size: number): number => {
+      const rb = (size * camObj.pxPerUnit(sc.depth)) / 2;
+      const dm = Math.hypot(sc.x - F.cam.cx, sc.y - (F.cam.cy - MARK.c * F.cam.R)) - MARK.rho * F.cam.R;
+      let keep = 1 - 0.94 * (1 - sstep(-0.25 * rb, rb + 2, dm));
+      for (const r of rr) {
+        const ox = Math.max(r[0] - sc.x, sc.x - r[2]);
+        const oy = Math.max(r[1] - sc.y, sc.y - r[3]);
+        if (ox > rb + 2 || oy > rb + 2) continue;
+        const d = ox <= 0 && oy <= 0 ? Math.max(ox, oy) : Math.hypot(Math.max(ox, 0), Math.max(oy, 0)); // signed distance to the box, negative inside
+        keep *= 1 - 0.96 * (1 - sstep(-0.25 * rb, rb + 2, d)) * r[4];
+      }
       if (!g().compact && sc.x > g().uw - 50) keep *= clamp((g().uw - sc.x) / 50);
       // nothing is left half-cut by the edge of the screen (or sitting under a phone's pills): a body fades over the last 20 px before it
       const em = 20;
       const top = g().compact ? g().hdr - 6 : 0;
-      keep *= clamp((sc.x - em * 0.5) / em) * clamp((g().vw - em * 0.5 - sc.x) / em) * clamp((sc.y - top - em * 0.5) / em) * clamp((g().vh - em * 0.5 - sc.y) / em);
+      keep *= clamp((sc.x - em * 0.5) / em) * clamp((g().vw - em * 0.5 - sc.x) / em) * clamp((sc.y - top - em * 0.5) / em) * clamp((g().sh - em * 0.5 - sc.y) / em);
       return keep;
     };
     const target = (i: number, sc: { x: number; y: number; depth: number }, b: Body, keep: number): void => {
@@ -588,20 +792,21 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
       b.z = v2.z;
       const sc = camObj.toScreen(v2, tmpS);
       let size = g().compact ? 0.4 : 0.36;
-      let a = 0.95;
+      let a = lerp(0.95, 0.42, sstep(1, 1.5, S));
       let on = 0;
-      if (inWho) {
-        on = clamp(1 - Math.abs(c - i) * 1.4);
-        size *= 1 + on * 0.55;
-        a = lerp(0.4, 1, on);
+      if (ww > 0) {
+        const onIn = clamp(1 - Math.abs(cWho - i) * 1.4);
+        on = onIn * ww;
+        size *= 1 + 0.55 * on;
+        a = lerp(a, lerp(0.4, 1, onIn), ww);
       }
-      if (S < 1 && inp.focusAud === i) {
-        on = 1;
-        size *= 1.28;
+      const fa = audW(i);
+      if (fa > 0) {
+        on = Math.max(on, fa);
+        size *= 1 + 0.28 * fa;
       }
-      if (S > 1.5) a = lerp(a, 0.42, sstep(1.5, 2.1, S));
-      const keep = keepClear(sc, markDisc(sc));
       b.size = size * lerp(1, 0.78, sstep(1.5, 2.2, S));
+      const keep = keepClear(sc, b.size);
       b.a = a * keep * appear;
       b.hi = on;
       b.halo = 0.18 + on * 0.3;
@@ -617,10 +822,10 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
         b.y = v2.y;
         b.z = v2.z;
         const sc = camObj.toScreen(v2, tmpS);
-        const on = k === 2 && w < 0.5 ? clamp(1 - Math.abs(c - m) * 1.4) : 0;
-        const keep = keepClear(sc, markDisc(sc));
-        const mt = inp.matches?.[m] ?? 0;
+        const on = lit(2, m);
+        const mt = (inp.matches?.[m] ?? 0) * (1 - sstep(2.3, 2.8, S)); // the picks light their members while the members are the story, not on the receding ring
         b.size = (g().compact ? 0.46 : 0.44) * (1 + on * 0.5 + mt * 0.1);
+        const keep = keepClear(sc, b.size);
         b.a = commA * lerp(0.5 + 0.3 * mt, 1, on) * keep;
         b.hi = Math.max(lerp(0.35, 1, on), 0.35 + 0.55 * mt);
         b.halo = 0.2 + on * 0.35 + mt * 0.22;
@@ -637,7 +842,8 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
         const dk = g().dock[j];
         F.dock[j].gone = u > 0 && !!dk;
         F.dock[j].sock = u > 0 ? 1 - sstep(LT1[j] + 0.1, LT1[j] + 0.7, S) : 0; // the empty socket shows for the launch, then goes
-        F.dock[j].press = u > 0 ? 0 : sstep(LT0[j] - 0.18, LT0[j], S);
+        F.dock[j].press = u > 0 ? 1 : sstep(LT0[j] - 0.18, LT0[j], S); // the tick lets go of the push as the satellite flies (scene/nav.ts eases it back)
+        F.dock[j].fly = dk ? u : 0;
         if (u <= 0 && satA <= 0.01) continue;
         const b = body(`sat${j}`, SAT_GLYPHS[j]);
         ringPoint(SAT, satAt(j, cc), v2);
@@ -645,9 +851,9 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
         b.y = v2.y;
         b.z = v2.z;
         const sc = camObj.toScreen(v2, tmpS);
-        const on = k === 3 && w < 0.5 ? clamp(1 - Math.abs(c - j) * 1.4) : 0;
-        const keep = keepClear(sc, markDisc(sc));
+        const on = lit(3, j);
         const sizeRing = (g().compact ? 0.46 : 0.42) * (1 + on * 0.5);
+        const keep = keepClear(sc, sizeRing);
         const aRing = satA * lerp(0.55, 1, on) * keep;
         b.size = sizeRing;
         b.a = aRing;
@@ -685,7 +891,7 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
           b.z = v2.z;
           b.size = lerp(dk.w / camObj.pxPerUnit(camObj.dist), sizeRing, e);
           const land = sstep(0.82, 1, u);
-          b.a = lerp(1, aRing, land);
+          b.a = lerp(1, aRing, land) * sstep(0, 0.1, u); // it rises out of the tick (fading in over the first tenth of the flight) instead of appearing at full strength
           b.hi = lerp(0.12, b.hi, land);
           b.halo = lerp(0.34, b.halo, land);
           b.haloK = 3.6;
@@ -698,7 +904,7 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
             trailPos[tn * 3] = v2.x;
             trailPos[tn * 3 + 1] = v2.y;
             trailPos[tn * 3 + 2] = v2.z;
-            trailSize[tn] = (9 - q * 0.5) * (1 - sstep(0.72, 1, u) * 0.85);
+            trailSize[tn] = (9 - q * 0.5) * (1 - sstep(0.72, 1, u) * 0.85) * sstep(0, 0.1, u);
             tn++;
           }
         } else if (u <= 0 && dk) {
@@ -719,9 +925,9 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
         b.y = v2.y;
         b.z = v2.z;
         const sc = camObj.toScreen(v2, tmpS);
-        const on = k === 4 && w < 0.5 ? clamp(1 - Math.abs(c - j) * 1.4) : 0;
-        const keep = keepClear(sc, markDisc(sc));
+        const on = lit(4, j);
         b.size = (g().compact ? 0.46 : 0.44) * (1 + on * 0.5);
+        const keep = keepClear(sc, b.size);
         b.a = dialA * lerp(0.55, 1, on) * keep;
         b.hi = lerp(0.15, 1, on);
         b.halo = 0.2 + on * 0.3;
@@ -734,15 +940,9 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
       const j = inp.join ?? { p: 0, pulse: 0, flash: 0 };
       const enter = sstep(4.72, 4.98, S);
       const q7 = seventhQuat(F.flat, F.tilt);
-      const SP = g().compact ? SPIRAL_C : SPIRAL;
       const GT = g().compact ? GATE_C : GATE;
       const gu = GT.u;
-      const pathAt = (u: number, out: Vector3): Vector3 => {
-        const e = Math.max(0, 1 - u);
-        const r = SP.rHold + (SP.rFar - SP.rHold) * Math.pow(e, 1.5);
-        const th = spot.hold - SP.turn * Math.pow(e, 1.2);
-        return out.set(Math.cos(th) * r, Math.sin(th) * r, 0).applyQuaternion(q7);
-      };
+      const pathAt = (u: number, out: Vector3): Vector3 => spiralAt(u, q7, out);
       let u: number;
       if (k === 5 && w < 1) {
         const lastDwell = list.length ? list[list.length - 1].cy - g().RLs[5] * vh + g().hold : 0;
@@ -774,7 +974,7 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
         o.qz = gq.z;
         o.qw = gq.w;
         const passed = joinedP > 0 ? 1 : sstep(gu[gi] - 0.035, gu[gi] + 0.035, u);
-        const on = k === 5 && w < 0.5 ? clamp(1 - Math.abs(c - gi) * 1.4) : 0;
+        const on = lit(5, gi);
         o.a = gA * lerp(0.5, 0.95, Math.max(passed, on));
         o.hi = Math.max(passed * 0.85, on);
         o.build = sstep(4.68, 5.0, S);
@@ -800,8 +1000,8 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
         b.y = rim.y;
         b.z = rim.z;
         const sc = camObj.toScreen(rim, tmpS);
-        const keep = keepClear(sc, markDisc(sc));
         b.size = (g().compact ? 0.5 : 0.46) * (1 + on * 0.45);
+        const keep = keepClear(sc, b.size);
         b.a = gA * lerp(0.6, 1, Math.max(passed, on)) * keep;
         b.hi = Math.max(passed * 0.9, on);
         b.halo = 0.18 + on * 0.3;
@@ -824,7 +1024,7 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
         b.z = v1.z;
         const sc = camObj.toScreen(v1, tmpS);
         b.size = (g().compact ? 0.5 : 0.46) * (1 + (joinedP > 0 ? 0.12 * (1 - joinedP) : 0));
-        b.a = enter * keepClear(sc, markDisc(sc));
+        b.a = enter * keepClear(sc, b.size);
         b.hi = 1;
         b.halo = 0.4 + 0.5 * j.flash;
         b.haloK = 4;
@@ -856,13 +1056,17 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
         const sc = camObj.toScreen(v1.set(b.x, b.y, b.z), tmpS);
         items.push({ b, x: sc.x, y: sc.y, d: b.size * camObj.pxPerUnit(sc.depth) });
       }
+      // weighted, not switched: a body gives way as much as the other is lit and it is not, so neither blinks as the light passes from one to the next
       for (const L of items) {
-        if (L.b.hi < 0.85) continue;
+        const wL = sstep(0.7, 0.95, L.b.hi);
+        if (wL <= 0) continue;
         for (const O of items) {
-          if (O === L || O.b.hi >= 0.6) continue;
+          if (O === L) continue;
+          const wO = 1 - sstep(0.45, 0.65, O.b.hi);
+          if (wO <= 0) continue;
           const reach = (L.d + O.d) * 0.5;
           const dist = Math.hypot(L.x - O.x, L.y - O.y);
-          if (dist < reach * 1.6) O.b.a *= 0.03 + 0.97 * sstep(0.8, 1.6, dist / reach);
+          if (dist < reach * 1.6) O.b.a *= 1 - 0.97 * (1 - sstep(0.8, 1.6, dist / reach)) * wL * wO;
         }
       }
     }

@@ -38,6 +38,19 @@ Three.js is imported by name (tree-shaken). The renderer chunk loads only in liv
 - **No JavaScript**, and the server's page before the scene starts: no `data-mode`, the live layout with its gaps compacted (`--k`), every word readable, the picker laid out open, the rail's ticks placed by CSS,
   Sign in visible. If the scene never starts (a failed chunk) Sign in and the ticks still arrive after five seconds (`lumen-arrive`).
 
+## Motion rules
+
+The scene must never snap. What keeps it fluid, so a change does not undo it:
+
+- **Nothing switches at a threshold.** Which entry is lit, how much a ring or body is lit, and when a station lets go are weights that ramp with the scroll (`lead`, `litK`, `lit()` in `director.ts`; the
+  entries' `--a` and `--on` in `engine.ts`). The focus index starts at -0.5 at every station's start, where the handoff into it left the formation, so nothing jumps as a station begins.
+- **Words fade with the scroll, never on a timer.** Blocks in the lower band carry `--m` (0 to 1) from where their top is; the scene gives way to them in proportion. Only the closing action is staged.
+- **Bodies give way over an edge as wide as themselves**, measured from the words' own box (their lines, glyphs and controls, not the block's padding) and from the mark's disc. The live loop then eases each
+  body's light over a few frames; `?still` shows where it settles.
+- **Each station's scene is fitted to its words** (`fitStation`): on a shorter or narrower screen it moves away from them, and shrinks only if moving would push it off the screen, so the body an entry is about
+  is visible beside it the whole time that entry is read. The hero's formation also keeps out of the room the headline climbs into on the first scroll.
+- **A phone's page does not re-space as its address bar slides**: `--vh` follows width changes only on a touch screen, and the scene projects onto the stage's real height (`Geometry.sh`).
+
 ## The stylesheet
 
 `landing.css` is the mock's `lumen.css` scoped under `.lumen` (native nesting), on the design-system tokens: `--void` is `--color-void`, and so on (aliases at the top). `rem` in the mock is 16 px (20 px at 2560);
@@ -66,7 +79,8 @@ On `window`: `__ready` (true when the first frame is drawn), `__stage`, `__mark(
   What the live page said that this one does not is in [landing-extras.md](landing-extras.md).
 - **A drawing**: the design system's `Glyph` / `Icon`. The scene follows (it reads the page's glyphs).
 - **A colour, a size, a duration**: the tokens; the scene reads `--void --cool --warm --sun --star` at start.
-- **A station**: the markup (a `section[data-section]` with its entries), `ENTRY_SEL` and the poses in `director.ts`, and the station's CSS. The director keeps the bodies clear of the words by measuring them.
+- **A station**: the markup (a `section[data-section]` with its entries), `ENTRY_SEL` and the poses in `director.ts`, and the station's CSS. The director keeps the bodies clear of the words by measuring them,
+  and fits each pose to them (see Motion rules): a pose is the composition for a tall screen, not a promise of where the scene sits on every screen.
 - **After any change**: compare with `?still&p=` frames at 1440x900 and 390x844 (and 768x1024, 1024x768, 667x375, 320x568 for the hero and the closing action), check reduced motion, no WebGL and no JavaScript,
   run axe, and `node design/site-port/tools/snapshot.mjs --roles anon --only '^/$'` then `compare.mjs` (the owner's local content-contract tools, which are not in this repository).
 
