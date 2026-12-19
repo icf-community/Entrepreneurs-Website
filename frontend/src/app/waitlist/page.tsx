@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
+import { redirect } from "next/navigation";
+import { createServiceClient } from "@/lib/supabase/service";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { Icon } from "@/design-system/icons/Icon";
 import { PublicHeader } from "@/app/login/PublicHeader";
@@ -12,6 +14,9 @@ export const metadata: Metadata = {
   description: "Foundry, the founder community for Imperial College London, opens to everyone soon. Join the waiting list to hear the day it does.",
 };
 
+// Postgres "undefined table", PostgREST "table not in the schema cache".
+const MISSING = ["42P01", "PGRST205"];
+
 // Public: the landing page's "Join" buttons lead here until Foundry opens to
 // everyone. It takes input, so like /contact it stays OFF csp.ts's
 // STATIC_CSP_ROUTES and keeps the strict nonce policy. connection() makes
@@ -20,6 +25,13 @@ export const metadata: Metadata = {
 // paints but never runs its scripts.
 export default async function WaitlistPage() {
   await connection();
+
+  // The frontend deploys on merge but migrations go out by hand, so the
+  // table can lag the page. Until it exists, send visitors to sign-up (what
+  // the Join buttons did before) rather than show a form that cannot save.
+  // Only a missing table counts; any other error renders the page.
+  const { error } = await createServiceClient().from("waitlist").select("id").limit(1); // not a HEAD request: that carries no error code
+  if (error && MISSING.includes(error.code)) redirect("/login");
 
   // No background of its own: the atmosphere is the night behind every page.
   return (
