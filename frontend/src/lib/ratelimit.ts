@@ -52,7 +52,8 @@ export type RateBucket =
   | "aiEdit"
   | "aiRead"
   | "aiReportMatch"
-  | "aiDraftHandoff";
+  | "aiDraftHandoff"
+  | "waitlistJoin";
 
 // ─── Key namespace ──────────────────────────────────────────────────
 //
@@ -133,6 +134,15 @@ const BUCKETS: Record<RateBucket, () => Ratelimit> = {
   // Precise per-user limit on listing/contact submissions.
   submit: () =>
     new Ratelimit({ redis: redis!, limiter: Ratelimit.slidingWindow(10, "1 h"), prefix: p("sub"), analytics: false }),
+  // The public waiting list form. Keyed on IP (there is no account), so,
+  // as with anonMutations, one key can be the whole campus: a talk that
+  // ends "scan this and join the list" is the case it must survive, which
+  // is why it is not `submit` (10 an hour would turn the room away after
+  // the tenth person). 300 in 10 minutes is a flood guard for one host;
+  // Turnstile is the per-person control, and the unique email the cap on
+  // how many rows one person can make matter.
+  waitlistJoin: () =>
+    new Ratelimit({ redis: redis!, limiter: Ratelimit.slidingWindow(300, "10 m"), prefix: p("wl"), analytics: false }),
   // Community posts. Its own bucket rather than sharing `submit`, because
   // posting to the feed should not consume the quota for posting a job.
   //
@@ -382,6 +392,9 @@ const FAIL_CLOSED: readonly RateBucket[] = [
   // (check falls through to "allowed" for fail-open buckets). Keep a
   // per-instance ceiling so one account cannot keep directoryFacets cold.
   "directoryRefresh",
+  // A public write with no account behind it: an outage must not become
+  // a window for filling the list.
+  "waitlistJoin",
 ];
 
 export function failOpen(bucket: RateBucket): boolean {
@@ -446,6 +459,7 @@ const WINDOW_MS: Record<RateBucket, number> = {
   aiRead: 60_000,
   aiReportMatch: 86_400_000,
   aiDraftHandoff: 3_600_000,
+  waitlistJoin: 600_000,
 };
 
 const LIMIT: Record<RateBucket, number> = {
@@ -472,6 +486,7 @@ const LIMIT: Record<RateBucket, number> = {
   aiRead: 60,
   aiReportMatch: 5,
   aiDraftHandoff: 20,
+  waitlistJoin: 300,
 };
 
 type LocalEntry = { count: number; resetAt: number };

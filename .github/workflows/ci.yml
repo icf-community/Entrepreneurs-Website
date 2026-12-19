@@ -249,6 +249,12 @@ jobs:
         run: |
           DB_URL=$(supabase status -o env | grep '^DB_URL=' | cut -d= -f2- | tr -d '"')
           psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/progress_broadcasts.sql
+      # Waiting list: joined only through the service role, a repeat keeps
+      # its place, Imperial addresses only, admins alone can read it.
+      - name: Waiting list
+        run: |
+          DB_URL=$(supabase status -o env | grep '^DB_URL=' | cut -d= -f2- | tr -d '"')
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -f supabase/tests/waitlist.sql
       # AI (A0–A3): grants, the criteria grammar, ledger caps, leases,
       # audiences, withdrawal, expiry and deletion with AI rows present.
       - name: AI invariants

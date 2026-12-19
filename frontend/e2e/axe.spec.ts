@@ -10,7 +10,7 @@ import { USERS, storageStatePath } from "./fixtures";
 // /pending, /rejected and /reset-password need an account in that state
 // and are covered by the E4 route matrix instead.
 
-const PUBLIC = ["/", "/login", "/privacy", "/terms", "/cookies"];
+const PUBLIC = ["/", "/login", "/waitlist", "/privacy", "/terms", "/cookies"];
 const MEMBER = [
   "/home", "/members", "/opportunities", "/events", "/vcs", "/calendar", "/committee",
   "/community", "/community/mine", "/connections", "/connections?tab=pending",
@@ -21,7 +21,7 @@ const MEMBER = [
 const ADMIN = [
   "/admin", "/admin/members", "/admin/users", "/admin/opportunities", "/admin/events",
   "/admin/vcs", "/admin/edits", "/admin/reports", "/admin/connections", "/admin/banner",
-  "/admin/graduates", "/admin/opportunities/new", "/admin/events/new", "/admin/vcs/new",
+  "/admin/graduates", "/admin/waitlist", "/admin/opportunities/new", "/admin/events/new", "/admin/vcs/new",
 ];
 
 /** Navigate and wait for streamed sections to replace their skeletons

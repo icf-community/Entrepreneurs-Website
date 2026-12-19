@@ -24,6 +24,7 @@ those lights, so the look is decided in one file and the whole site follows it.
 | The 2026 logo (vector data, `<Roundel>`, `<Lockup>`) and its raster exports | `design-system/logo/`, `frontend/scripts/logo/` ([logo.md](logo.md)) |
 | The components pages import | `frontend/src/components/ui/*` |
 | The landing page | `frontend/src/components/landing/` ([landing.md](landing.md), [landing-extras.md](landing-extras.md)) |
+| The waiting list and its cast plate | `design-system/waitlist.css`, `components/waitlist/CastPlate.tsx` ([waitlist.md](waitlist.md)) |
 | **The living style guide** (renders the real components) | `/admin/design-system` (admin login) |
 
 ## The rule: change it in one place

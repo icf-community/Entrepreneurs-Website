@@ -2,7 +2,7 @@ import { test, expect } from "@playwright/test";
 import { TURNSTILE_SCRIPT_SRC } from "../src/lib/turnstileLoader";
 
 // ─── Public routes: render without auth (the "endpoints are alive" proof) ──
-const PUBLIC_ROUTES = ["/", "/login", "/contact", "/privacy", "/terms"];
+const PUBLIC_ROUTES = ["/", "/login", "/contact", "/waitlist", "/privacy", "/terms"];
 
 for (const path of PUBLIC_ROUTES) {
   test(`public route ${path} renders a 2xx/3xx page`, async ({ page }) => {
@@ -42,6 +42,40 @@ test("public contact form submits anonymously and confirms success", async ({ pa
   await page.locator("#message").fill("Automated contact submission from the E2E suite.");
   await page.getByRole("button", { name: "Send message" }).click();
   await expect(page.getByText(/we[’']ve received your message/i)).toBeVisible();
+});
+
+test("the home page's Join button leads to the waiting list, which takes a join", async ({ page, browserName }) => {
+  test.skip(browserName === "webkit", "known gap: see hstsStripProxy.ts");
+
+  // Started from "/" and clicked through, as a visitor arrives: an in-app link
+  // keeps the home page's (static) security policy, so a direct visit alone
+  // would not prove the form works for them.
+  await page.goto("/");
+  await page.getByRole("link", { name: "Join the waiting list" }).first().click();
+  await expect(page).toHaveURL(/\/waitlist$/);
+
+  // A unique address per run: a repeat would also succeed (it keeps its
+  // place), but a fresh one proves a real row was written.
+  const email = `e2e-waitlist-${Date.now()}@imperial.ac.uk`;
+  await page.locator("#firstName").fill("E2E");
+  await page.locator("#surname").fill("Visitor");
+  await page.locator("#email").fill(email);
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Join the waiting list" }).click();
+
+  await expect(page.getByRole("heading", { name: /you[’']re on the list, e2e/i })).toBeVisible();
+  await expect(page.getByText(email)).toBeVisible();
+});
+
+test("the waiting list refuses a non-Imperial email beside the field", async ({ page }) => {
+  await page.goto("/waitlist");
+  await page.locator("#firstName").fill("E2E");
+  await page.locator("#surname").fill("Visitor");
+  await page.locator("#email").fill("someone@example.com");
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Join the waiting list" }).click();
+  await expect(page.getByText("Use your @imperial.ac.uk or @ic.ac.uk email.")).toBeVisible();
+  await expect(page.locator("#email")).toBeFocused();
 });
 
 // ─── CSP: both policies are served, and the app hydrates clean under each ──
