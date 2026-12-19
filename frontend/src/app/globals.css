@@ -13,6 +13,7 @@
      components.css  the classes behind the components in src/components/ui (button, panel, entry, badge …)
      shell.css       the frame of the signed-in app: the labelled rail, the phone's app bar and drawer
      forms.css · overlays.css · data.css   the same, for the form controls, the overlays and feedback, and the data display
+     waitlist.css    the waiting list's one object, the cast plate, and its page
 
    Documentation: DESIGN.md (the saved design system) and docs/design-system/.
    ───────────────────────────────────────────── */
@@ -26,3 +27,4 @@
 @import "../design-system/forms.css";
 @import "../design-system/overlays.css";
 @import "../design-system/data.css";
+@import "../design-system/waitlist.css";

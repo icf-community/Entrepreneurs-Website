@@ -142,7 +142,7 @@ export async function startEngine(root: HTMLElement, { signal }: { signal: Abort
   if (params.joined) cta?.join(); // ?joined shows the finished orbit insertion, the button included
 
   const joinBtn = root.querySelector<HTMLElement>("#join");
-  /** A plain press of Join Foundry: the animation plays, and the link goes on to /login as it would anyway (nothing is delayed or prevented). */
+  /** A plain press of Join Foundry: the animation plays, and the link goes on to its page (the waiting list, for now) as it would anyway (nothing is delayed or prevented). */
   const plainPress = (e: MouseEvent): boolean => e.button === 0 && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey;
 
   /** The page's contract with the comparison tools: set when the first frame is drawn. */

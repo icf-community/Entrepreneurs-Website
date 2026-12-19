@@ -58,6 +58,7 @@ export const ACTION_POLICIES: Record<string, ActionPolicy> = {
   "app/admin/graduates/actions.ts#previewGraduates": admin,
   "app/admin/graduates/actions.ts#promptGraduates": admin,
   "app/admin/members/actions.ts#adminDeleteUser": admin,
+  "app/admin/waitlist/actions.ts#exportWaitlistCsv": admin,
   "app/admin/members/actions.ts#adminSetCommittee": admin,
   "app/admin/opportunities/actions.ts#approveOpportunity": adminListing,
   "app/admin/opportunities/actions.ts#rejectOpportunity": adminListing,
@@ -169,6 +170,7 @@ export const ACTION_POLICIES: Record<string, ActionPolicy> = {
 
   // ── public ──────────────────────────────────────────────────────────
   "app/contact/actions.ts#submitContactTicket": { kind: "public", bucket: "submit" },
+  "app/waitlist/actions.ts#joinWaitlist": { kind: "public", bucket: "waitlistJoin" },
   // The otpVerify check lives in checkOtpVerifyRateLimit, a private helper
   // declared above this export in the same file — `exportedActions()` only
   // captures a function's own slice forward to the next export, so it

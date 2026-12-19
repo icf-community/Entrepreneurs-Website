@@ -115,6 +115,7 @@ export default async function AdminPage() {
             <ul className="grid sm:grid-cols-2">
               <DoorEntry href="/admin/members" icon="members" name="Member directory" aside="search + delete" />
               <DoorEntry href="/admin/graduates" icon="user-check" name="Graduate cleanup" />
+              <DoorEntry href="/admin/waitlist" icon="members" name="Waiting list" aside="count + CSV" />
               <DoorEntry href="/admin/reports" icon="flag" name="Reported posts" aside="moderation queue" />
               <DoorEntry href="/admin/connections" icon="connections" name="Connections" aside="reports, throttles, pause" />
               <DoorEntry href="/admin/banner" icon="notifications" name="Site banner" aside="tell members about an outage" />

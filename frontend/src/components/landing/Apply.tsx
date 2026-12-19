@@ -6,8 +6,8 @@ import { Lines } from "./Lines";
 
 // Apply: the three steps of the real sign-up, one gate each in the scene, and then the one action the page exists for. "Join Foundry" here is the burn
 // that puts the waiting visitor into orbit: a ring that follows the pill (scene/cta.ts builds its path from the pill's real size), a comet circling it,
-// a warm light behind, and when it is pressed the ring locks and one ring leaves it. It is an ordinary link to /login: pressing it plays that and
-// never delays or prevents the navigation.
+// a warm light behind, and when it is pressed the ring locks and one ring leaves it. It is an ordinary link (to the waiting list until Foundry opens
+// to everyone, then to /login): pressing it plays that and never delays or prevents the navigation.
 
 export function Apply() {
   return (

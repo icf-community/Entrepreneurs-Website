@@ -45,7 +45,7 @@ export const NAV = {
   ],
   /** The label of the rail itself, for assistive technology. */
   railLabel: "Sections",
-  /** The quiet pill top right. The live login page opens in sign-up mode and has no deep link for sign-in, so it is the same destination as Join Foundry. */
+  /** The quiet pill top right. The live login page opens in sign-up mode and has no deep link for sign-in. */
   signIn: { label: "Sign in", href: "/login" },
   /** The phone's menu button: the visible word, and the name the live site's hamburger already had. */
   menu: { label: "Menu", ariaLabel: "Toggle menu" },
@@ -55,7 +55,8 @@ export const HERO = {
   headline: ["The founder community,", "built by Imperial students", "for Imperial students."],
   /** Verbatim from the live page this one replaced (docs/design-system/landing-extras.md). */
   lede: "Foundry connects students, recent graduates, alumni founders, mentors, and investors across Imperial's ecosystem. Build something real, together.",
-  cta: { label: "Join Foundry", href: "/login" },
+  /** Until Foundry opens to everyone, joining means the waiting list; sign-up itself stays open at /login (the Sign in pill). */
+  cta: { label: "Join the waiting list", href: "/waitlist" },
   /** The scroll cue: a glyph, named (as visually hidden text) as the live "Learn more" link was. */
   cue: { label: "Learn more about who we are", href: "#who-we-are", glyph: STATUS_GLYPHS.learnMore },
   audienceLabel: "Who is in Foundry",
@@ -144,7 +145,8 @@ export const APPLY = {
     { n: "02", id: "work", line: "A one-line bio, skills, sector and what you're looking for." },
     { n: "03", id: "visibility", line: "Choose what you're open to: intros, jobs, co-founder talks." },
   ],
-  cta: { label: "Join Foundry", href: "/login" },
+  /** The waiting list until Foundry opens to everyone, as in the hero. */
+  cta: { label: "Join the waiting list", href: "/waitlist" },
   fine: "Free · Imperial students & verified alumni",
   /** The small mark before the small print. */
   fineGlyph: STATUS_GLYPHS.verified,

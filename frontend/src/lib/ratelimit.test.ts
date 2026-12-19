@@ -47,6 +47,9 @@ const CLASSIFICATION: Record<RateBucket, "open" | "closed"> = {
   // Fail-open: no real abuse path, just a tighter ceiling than the generic
   // mutations backstop; an outage must not block the entry point.
   aiDraftHandoff: "open",
+  // Fail-closed: an anonymous public write; an outage must not be a window
+  // for filling the waiting list.
+  waitlistJoin: "closed",
 };
 
 const EVERY_BUCKET = Object.keys(CLASSIFICATION) as RateBucket[];
