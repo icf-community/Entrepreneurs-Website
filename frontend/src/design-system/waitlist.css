@@ -73,6 +73,11 @@
   .wl-plate__sprue { fill: var(--color-iron-deep); }
 
   .wl-plate__mark { fill: var(--color-iron-hi); }
+  /* the hologram: bright enough to read in the empty mould, stepping back once a name is in front of it */
+  .wl-plate__holo { opacity: 0.62; transition: opacity var(--duration-settle) var(--ease-out); }
+  .wl-plate__holo-halo { opacity: 0.28; }
+  .wl-plate__holo-foil { opacity: 0.9; }
+  .wl-plate:is([data-state="molten"], [data-state="cast"]) .wl-plate__holo { opacity: 0.32; }
   .wl-plate__word { font-family: var(--font-display); font-weight: 650; font-size: 34px; letter-spacing: -0.01em; }
   .wl-plate__small { font-family: var(--font-sans); font-weight: 650; font-size: 19px; letter-spacing: 0.01em; }
 
@@ -106,6 +111,7 @@
   /* joining: the plate takes the blow, and a handful of sparks leave the letters */
   .wl-plate[data-state="cast"] .wl-plate__body { animation: wl-thud 320ms var(--ease-out); }
   .wl-plate__spark { stroke: var(--color-molten-core); stroke-linecap: round; opacity: 0; transform-box: fill-box; transform-origin: center; }
+  .wl-plate__spark-glow { stroke: var(--color-molten); opacity: 0.3; }
   .wl-plate[data-state="cast"] .wl-plate__spark { animation: wl-spark 1.7s cubic-bezier(0.2, 0.55, 0.35, 1) var(--d) both; }
 
   @media (prefers-reduced-motion: reduce) {

@@ -74,7 +74,7 @@ export default function WaitlistClient() {
           {joined ? (
             <div role="status">
               <h1 ref={doneRef} tabIndex={-1} className="wl__title">
-                You&apos;re in the first pour, {joined.firstName}
+                You&apos;re on the list, {joined.firstName}
               </h1>
               <p className="wl__lede">
                 We&apos;ll email <strong>{joined.email}</strong> the day Foundry opens to everyone.
@@ -82,7 +82,7 @@ export default function WaitlistClient() {
             </div>
           ) : (
             <>
-              <h1 className="wl__title">Be in the first pour</h1>
+              <h1 className="wl__title">Get in before Foundry opens</h1>
               <p className="wl__lede">
                 Foundry opens to every Imperial student soon. Put your name down and we&apos;ll email you the day it does.
               </p>

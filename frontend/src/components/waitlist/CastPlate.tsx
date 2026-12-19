@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { ROUNDEL } from "@/design-system/logo/logo-data";
 
 // ════════════════════════════════════════════════════════════════════
 // Foundry · the cast plate (the waiting list's one object)
@@ -37,6 +38,13 @@ const SPARKS: [number, number, number][] = [
   [240, -80, 30], [-250, -40, 60], [170, -240, 90], [-110, -250, 80], [60, -180, 0], [-20, -150, 110],
   [260, -190, 120], [-190, -200, 100],
 ];
+
+// The Imperial Entrepreneurs roundel as a hologram behind the name.
+const HOLO_H = 222;
+const HOLO_S = HOLO_H / ROUNDEL.h;
+const HOLO_X = W / 2 - (ROUNDEL.w * HOLO_S) / 2;
+// below the plate's header rule (which ends 77 into the recess), centred in what is left
+const HOLO_Y = RECESS.y + 84 + (RECESS.h - 84 - HOLO_H) / 2;
 
 const clean = (s: string) => s.trim().replace(/\s+/g, " ");
 
@@ -89,6 +97,7 @@ export function CastPlate({
     if (!svg) return;
     if (!matchMedia("(pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const lights = svg.querySelectorAll("feDistantLight");
+    const holo = svg.querySelector("#wl-holo");
     let frame = 0;
     let px = 0;
     let py = 0;
@@ -103,6 +112,8 @@ export function CastPlate({
         l.setAttribute("azimuth", azimuth.toFixed(1));
         l.setAttribute("elevation", elevation.toFixed(1));
       });
+      // a hologram's colours slide with the angle you see it from
+      holo?.setAttribute("gradientTransform", `rotate(${(azimuth * 0.6).toFixed(1)} 0.5 0.5)`);
     };
     const onMove = (e: PointerEvent) => {
       px = e.clientX;
@@ -169,6 +180,20 @@ export function CastPlate({
             <stop offset="0.45" style={{ stopColor: "var(--color-molten-core)" }} />
             <stop offset="1" style={{ stopColor: "var(--color-molten)" }} />
           </linearGradient>
+          {/* the hologram: a foil of the cold light, cream and amber, cut into scan lines */}
+          <linearGradient id="wl-holo" x1="0" y1="0" x2="1" y2="1" gradientTransform="rotate(-80 0.5 0.5)">
+            <stop offset="0" style={{ stopColor: "var(--color-cool)" }} />
+            <stop offset="0.3" style={{ stopColor: "var(--color-sun)" }} />
+            <stop offset="0.5" style={{ stopColor: "var(--color-warm)" }} />
+            <stop offset="0.72" style={{ stopColor: "var(--color-cool)" }} />
+            <stop offset="1" style={{ stopColor: "var(--color-sun)" }} />
+          </linearGradient>
+          <pattern id="wl-scan" width="8" height="5" patternUnits="userSpaceOnUse">
+            <rect x="0" y="0" width="8" height="3" style={{ fill: "var(--color-star)" }} />
+          </pattern>
+          <mask id="wl-scan-mask" maskUnits="userSpaceOnUse" x={RECESS.x} y={RECESS.y} width={RECESS.w} height={RECESS.h}>
+            <rect x={RECESS.x} y={RECESS.y} width={RECESS.w} height={RECESS.h} fill="url(#wl-scan)" />
+          </mask>
           <pattern id="wl-flow" width="12" height="36" patternUnits="userSpaceOnUse">
             <rect x="0" y="0" width="12" height="10" className="wl-plate__flow-streak" />
           </pattern>
@@ -259,6 +284,17 @@ export function CastPlate({
           <rect x={RECESS.x} y={RECESS.y} width={RECESS.w} height={RECESS.h} rx={RECESS.r} fill="url(#wl-recess)" filter="url(#wl-sunk)" />
           <rect className="wl-plate__spill" x={RECESS.x} y={RECESS.y} width={RECESS.w} height={RECESS.h} rx={RECESS.r} fill="url(#wl-spill)" />
 
+          {/* the Imperial Entrepreneurs roundel, a hologram in the back of the recess: a soft halo, then the foil in scan lines */}
+          <g className="wl-plate__holo" clipPath="url(#wl-recess-clip)">
+            {/* filter and mask sit on plain groups: their regions are in the plate's units, not the scaled roundel's */}
+            <g className="wl-plate__holo-halo" filter="url(#wl-glow)">
+              <path d={ROUNDEL.d} fillRule="evenodd" fill="url(#wl-holo)" transform={`translate(${HOLO_X} ${HOLO_Y}) scale(${HOLO_S})`} />
+            </g>
+            <g className="wl-plate__holo-foil" mask="url(#wl-scan-mask)">
+              <path d={ROUNDEL.d} fillRule="evenodd" fill="url(#wl-holo)" transform={`translate(${HOLO_X} ${HOLO_Y}) scale(${HOLO_S})`} />
+            </g>
+          </g>
+
           {RIVETS.map(([cx, cy]) => (
             <circle key={`${cx}-${cy}`} cx={cx} cy={cy} r="8" fill="url(#wl-rivet)" filter="url(#wl-bevel)" />
           ))}
@@ -272,12 +308,9 @@ export function CastPlate({
               Foundry
             </text>
             <text className="wl-plate__small" x={RECESS.x + RECESS.w - 30} y={RECESS.y + 47} textAnchor="end">
-              First pour
+              Waiting list
             </text>
             <rect x={RECESS.x + 30} y={RECESS.y + 72} width={RECESS.w - 60} height="5" rx="2.5" />
-            <text className="wl-plate__small" x={W / 2} y={RECESS.y + RECESS.h - 22} textAnchor="middle">
-              Imperial Entrepreneurs
-            </text>
           </g>
 
           <g className="wl-plate__name" textAnchor="middle" clipPath="url(#wl-recess-clip)">
@@ -305,7 +338,8 @@ export function CastPlate({
         </g>
         <ellipse className="wl-plate__splash" cx={W / 2} cy={PLATE.y + 14} rx="15" ry="5" fill="url(#wl-molten)" filter="url(#wl-glow)" />
 
-        <g className="wl-plate__sparks" filter="url(#wl-glow)">
+        {/* no filter on the sparks: a filter region round shapes that have all faded out can paint as a black box in Chrome */}
+        <g className="wl-plate__sparks">
           {SPARKS.map(([dx, dy, delay], i) => {
             // a short streak pointing the way it flies, longer for the faster ones
             const len = Math.hypot(dx, dy);
@@ -313,16 +347,10 @@ export function CastPlate({
             const x = W / 2 + (i % 5) * 14 - 28;
             const y = NAME.line1 + 6;
             return (
-              <line
-                key={i}
-                className="wl-plate__spark"
-                x1={x}
-                y1={y}
-                x2={x - (dx / len) * tail}
-                y2={y - (dy / len) * tail}
-                strokeWidth={i % 3 === 0 ? 5 : 3.6}
-                style={{ "--dx": `${dx}px`, "--dy": `${dy}px`, "--d": `${delay}ms` } as CSSProperties}
-              />
+              <g key={i} className="wl-plate__spark" style={{ "--dx": `${dx}px`, "--dy": `${dy}px`, "--d": `${delay}ms` } as CSSProperties}>
+                <line className="wl-plate__spark-glow" x1={x} y1={y} x2={x - (dx / len) * tail} y2={y - (dy / len) * tail} strokeWidth={(i % 3 === 0 ? 5 : 3.6) * 3} />
+                <line x1={x} y1={y} x2={x - (dx / len) * tail} y2={y - (dy / len) * tail} strokeWidth={i % 3 === 0 ? 5 : 3.6} />
+              </g>
             );
           })}
         </g>

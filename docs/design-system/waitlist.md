@@ -7,8 +7,9 @@ it has one object, and the object is the point.
 
 A foundry casts metal. The page is a cast-iron nameplate (`components/waitlist/CastPlate.tsx`) and the visitor's name pours into its
 recess as they type it: molten, fed by a thin stream from above while a name field has focus. When they join, a handful of sparks leave
-the letters, the plate takes the blow, and the letters cool to polished metal. The headline says the same thing in words: *Be in the
-first pour*. The place someone holds in the list is never shown.
+the letters, the plate takes the blow, and the letters cool to polished metal. Behind the name, in the back of the recess, the Imperial
+Entrepreneurs roundel floats as a hologram: a foil of the cold light, cream and amber, cut into scan lines, whose colours slide as the
+pointer moves (the same pointer that moves the light). The place someone holds in the list is never shown.
 
 ## How it is drawn
 
