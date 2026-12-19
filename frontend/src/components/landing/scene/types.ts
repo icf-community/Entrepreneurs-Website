@@ -2,7 +2,8 @@
 
 import type { Stage } from "./stage";
 
-export type Rect4 = [left: number, top: number, right: number, bottom: number];
+/** A block of words on screen and how present it is (0 faded out .. 1 lit): what the bodies and the dust give way to. */
+export type TextBox = [left: number, top: number, right: number, bottom: number, strength: number];
 
 /** The camera's pose: it sits on a sphere round the mark (the origin), and `R` is the mark's ring radius in px. */
 export interface CamPose {
@@ -21,8 +22,8 @@ export interface Pose extends CamPose {
   flat: number;
 }
 
-/** An element the director switches on and off with `--m` (a block of words). `_m` is the last value set, 0 or 1. */
-export type Masked = HTMLElement & { _m?: number; _cta?: number };
+/** A block of words the engine fades with `--m`. `_m` is the last value set, 0 (faded out) to 1 (lit); the scene gives way to it in proportion. */
+export type Masked = HTMLElement & { _m?: number };
 
 export interface Pointer {
   x: number;
@@ -86,7 +87,7 @@ export interface Entry {
   txRight: number;
 }
 
-/** A block of text the bodies in the scene keep clear of. `host` is the block whose mask (`_m === 0`) hides the rectangle. */
+/** A block of text the bodies in the scene keep clear of. `host` is the block whose mask (`_m`, 0..1) says how present the rectangle is. */
 export interface TextRect {
   el: { closest(selector: string): unknown };
   host: Masked | null;
@@ -94,6 +95,8 @@ export interface TextRect {
   bottom: number;
   left: number;
   right: number;
+  /** The words' own box inside the block (its lines, glyphs and controls, page px): the bodies keep clear of this, not of the block's padding or empty column. */
+  tight: { left: number; top: number; right: number; bottom: number };
 }
 
 export interface Dock {
@@ -105,7 +108,10 @@ export interface Dock {
 /** The measured geometry the director works from. */
 export interface Geometry {
   vw: number;
+  /** The layout's viewport height: what the poses, the reading lines and the bands are measured in. */
   vh: number;
+  /** The screen's real height (the fixed stage's), which the scene is projected onto: taller than vh on a phone while its address bar is away. */
+  sh: number;
   compact: boolean;
   railR: number;
   uw: number;
@@ -227,9 +233,10 @@ export interface Frame {
   gates: GateState[];
   bodies: Body[];
   trail: Trail | null;
-  rects: Rect4[];
+  rects: TextBox[];
   tg: Target[];
-  dock: { gone: boolean; press: number; sock?: number }[];
+  /** The three launches off the Opportunities tick: `press` the push before lift-off (0..1), `fly` the flight (0 waiting .. 1 landed). */
+  dock: { gone: boolean; press: number; fly: number; sock?: number }[];
   visitor: Visitor | null;
 }
 
@@ -244,6 +251,8 @@ export interface FrameScroll {
 /** What the director is told each frame. */
 export interface FrameInput {
   focusAud: number;
+  /** How lit each audience is (0..1, eased by the live page as a glyph is pointed at); without it, `focusAud` lights one at once (the static posters). */
+  aud?: number[];
   build: number;
   entrance: number;
   drift: number;

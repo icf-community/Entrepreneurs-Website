@@ -19,7 +19,7 @@ export interface Nav {
   launchPoint(): { x: number; y: number; w: number };
   entrance(T: number): void;
   draw(S: number): void;
-  press(dock: { press: number }[]): void;
+  press(dock: { press: number; fly: number }[]): void;
   drawStatic(index: number): void;
   flash(): void;
   destroy(): void;
@@ -45,7 +45,9 @@ export function mountNav({ root, isStatic }: { root: HTMLElement; isStatic: bool
   function layout(): void {
     // fixed elements sit against the layout viewport (the stage's width): with a classic scrollbar that is narrower than innerWidth; the phone breakpoint is the CSS one
     const W = document.documentElement.clientWidth || window.innerWidth;
-    const H = window.innerHeight;
+    // the height the stylesheet places the ticks with (--vh, which scene/engine.ts holds steady while a phone's address bar slides), so the cursor stays on them
+    const vh = root.style.getPropertyValue("--vh");
+    const H = vh.endsWith("px") ? parseFloat(vh) : window.innerHeight;
     const mobile = window.innerWidth < 900;
     const top = mobile ? 112 : 128;
     const pad = clamp(Math.max(H * 0.56, top + 5 * 54), top + 5 * 54, H - 110);
@@ -120,13 +122,28 @@ export function mountNav({ root, isStatic }: { root: HTMLElement; isStatic: bool
     }
   }
 
-  /** The Opportunities tick presses down just before the satellites leave it (Fr.dock[j].press, 0..1). */
-  function press(dock: { press: number }[]): void {
-    const p = Math.max(dock[0]?.press ?? 0, dock[1]?.press ?? 0, dock[2]?.press ?? 0);
-    const v = p.toFixed(3);
+  /** The Opportunities tick presses down just before each satellite leaves it (Fr.dock[j].press, 0..1), and eases back up as it flies (Fr.dock[j].fly); the ring
+   *  round the tick swells with the push and then leaves with the satellite, growing as it fades, instead of vanishing at lift-off. */
+  function press(dock: { press: number; fly: number }[]): void {
+    let push = 0;
+    let ringA = 0;
+    let ringS = 0.9;
+    for (const d of dock) {
+      const away = d.fly > 0 ? sm(0, 0.3, d.fly) : 0;
+      push = Math.max(push, d.press * (1 - away));
+      const a = d.press * (1 - away);
+      if (a > ringA) {
+        ringA = a;
+        ringS = 0.9 + 0.35 * d.press + 0.45 * away;
+      }
+    }
+    const v = `${push.toFixed(3)} ${ringA.toFixed(3)} ${ringS.toFixed(3)}`;
     if (v !== lastPress) {
       lastPress = v;
-      links[2]?.style.setProperty("--press", v);
+      const li = links[2];
+      li?.style.setProperty("--press", push.toFixed(3));
+      li?.style.setProperty("--ring-a", ringA.toFixed(3));
+      li?.style.setProperty("--ring-s", ringS.toFixed(3));
     }
   }
 
@@ -202,7 +219,7 @@ export function mountNav({ root, isStatic }: { root: HTMLElement; isStatic: bool
       delete nav.dataset.menu;
       menuBtn.setAttribute("aria-expanded", "false");
       // hand the nav back to the stylesheet: no inline state of ours left behind (the ticks keep the --i the server gave them)
-      for (const el of [navEnd, cursor, segUp, segDown, ...links]) for (const p of ["opacity", "transform", "left", "top", "height", "display", "--pc", "--press"]) el.style.removeProperty(p);
+      for (const el of [navEnd, cursor, segUp, segDown, ...links]) for (const p of ["opacity", "transform", "left", "top", "height", "display", "--pc", "--press", "--ring-a", "--ring-s"]) el.style.removeProperty(p);
     },
   };
 }

@@ -9,7 +9,7 @@ import { MARK } from "@/design-system/logo/logo-data";
 import { AUD_GLYPHS, ENTRY_SEL, GATE_GLYPHS, MEMBER_GLYPHS, MOON_GLYPHS, SAT_GLYPHS, STATIONS, createDirector } from "./director";
 import { mountCta } from "./cta";
 import { readGlyphArt } from "./glyph-art";
-import { clamp, ease, readParams, sstep, isReduced } from "./motion";
+import { clamp, damp, ease, readParams, sstep, isReduced } from "./motion";
 import { mountNav, type Nav } from "./nav";
 import { createStage } from "./stage";
 import { mountPicker } from "./ui";
@@ -71,7 +71,15 @@ export async function startEngine(root: HTMLElement, { signal }: { signal: Abort
     delete window.__mark;
   });
 
-  const setVh = (): void => root.style.setProperty("--vh", `${window.innerHeight}px`);
+  // The layout's viewport height (--vh: what the stations are spaced in) follows the window, but on a touch screen not the changes a phone makes as its
+  // address bar slides away and back while you scroll: re-spacing the page then would move every word under your finger. There it is the initial containing
+  // block's height (the screen with the bar shown), which the bar leaves alone but a real resize (turning the phone, split screen) moves, and which is the
+  // height the stage measures the reading lines in. The scene still draws to the real height of the screen (director.measure reads it from the stage).
+  const coarse = window.matchMedia("(pointer: coarse)").matches;
+  const setVh = (): void => {
+    const h = coarse ? document.documentElement.clientHeight || window.innerHeight : window.innerHeight;
+    root.style.setProperty("--vh", `${h}px`);
+  };
   setVh();
   window.addEventListener("resize", setVh);
   own(() => {
@@ -236,68 +244,97 @@ export async function startEngine(root: HTMLElement, { signal }: { signal: Abort
 
     const onState = new Map<Element, boolean>(); // entry el → last .on
     const onVal: number[] = [];
-    let extras: { el: Masked; top: number; bottom: number }[] = [];
-    let extrasKey = "";
+    const varState = new Map<Element, string>(); // entry el → last "--a/--on/--mt" written
+    let extras: { el: Masked; top: number }[] = [];
+    let extrasG: unknown = null;
     const mState = new Map<Element, number>();
-    // a block of words is on while its centre is inside the band (lower part of the viewport); a flip, eased by CSS for 180 ms
-    function flip(el: Masked, yc: number): void {
-      // the closing action is switched on a little higher (0.92): its arrival is a staged piece of motion (the light, the ring drawing, the pill, the small print), so it should play where it is seen
-      el._cta ??= el.classList.contains("cta") ? 0.92 : 1.02;
-      const m = yc > 0.55 && yc < el._cta ? 1 : 0;
-      if (mState.get(el) !== m) {
-        mState.set(el, m);
-        el._m = m;
-        el.style.setProperty("--m", String(m));
+    function setM(el: Masked, m: number): void {
+      const v = m > 0.995 ? 1 : m < 0.005 ? 0 : Math.round(m * 1000) / 1000;
+      if (mState.get(el) !== v) {
+        mState.set(el, v);
+        el._m = v;
+        el.style.setProperty("--m", String(v));
       }
     }
+    // How present a block of words is, from where it is on the screen: lit while it is in the lower band, and fading out with the scroll as its top edge climbs out
+    // of the band into the scene (from BAND_IN to BAND_OUT of the screen's height), so it follows the reader's hand and is never cut off half way by a timer. Below
+    // the band it is already lit: words rise into view from the bottom edge as ordinary text does. The scene gives way to a block in proportion (director.ts).
+    const BAND_IN = 0.54;
+    const BAND_OUT = 0.4;
+    const present = (top: number): number => sstep(BAND_OUT, BAND_IN, top);
+    // The closing action is the exception: its arrival is a staged piece of motion (the light, the ring drawing itself round the pill, the pill, the small print), so it
+    // is switched, not faded: on once its pill is well in view, off before the pill can reach the mark (a desktop's mark sits higher than a phone's scene reaches).
+    const CTA_ON = 0.84;
+    const ctaOff = (G: { compact: boolean }): number => (G.compact ? 0.5 : 0.56);
     const heroEls = [...root.querySelectorAll<HTMLElement>(".hero-copy, .cue")] as (HTMLElement & Masked)[];
     let heroM = 1;
-    // Which blocks of words are switched on is decided from THIS frame's scroll, before the director reads it (the director keeps the
-    // bodies clear of words that are on): a frame must be a pure function of the scroll, however the reader got there.
-    // Phones keep every block of words in the lower band: blocks fade in as they enter it and out as they climb into the scene.
+    // Which blocks of words are lit is decided from THIS frame's scroll, before the director reads it (the director keeps the bodies clear of words in proportion
+    // to how lit they are): a frame must be a pure function of the scroll, however the reader got there.
+    // Phones keep every block of words in the lower band; a desktop keeps the entries of its two band stations (community, apply) there, and its other words scroll
+    // past whole beside the scene.
     function drawMasks(s: StageState): void {
       const G = director.G;
       if (!G) return;
       for (const [k, sid] of STATIONS.entries()) {
         const els = entryEls[sid];
         if (!els || !G.band[k]) continue;
-        els.forEach((el, i) => flip(el, (G.entries[sid][i].cy - s.y) / G.vh));
+        els.forEach((el, i) => setM(el, present((G.entries[sid][i].txTop - s.y) / G.vh)));
       }
-      // phones keep every block in the band; on a desktop only the one action does (it must never cross the mark on its way out)
-      const key = `${G.vw}x${G.vh}:${G.rects.length}:${G.compact}`;
-      if (key !== extrasKey) {
+      // phones keep every block in the band; on a desktop only the one action does (it must never cross the mark on its way out). A new measurement (a resize, the
+      // picker opening) moves the blocks, so the list is rebuilt from it.
+      if (G !== extrasG) {
         for (const r of extras) {
           r.el.style.removeProperty("--m");
           r.el._m = 1;
           mState.delete(r.el);
         }
-        extrasKey = key;
+        extrasG = G;
         const pick = G.compact ? ".head, .access, .ex, .picker, .cta" : ".cta";
-        extras = G.rects.filter((r) => (r.el as Element).matches?.(pick)).map((r) => ({ el: r.el as Masked, top: r.top, bottom: r.bottom }));
+        extras = G.rects.filter((r) => (r.el as Element).matches?.(pick)).map((r) => ({ el: r.el as Masked, top: r.top }));
       }
-      for (const r of extras) flip(r.el, ((r.top + r.bottom) / 2 - s.y) / G.vh);
-      // the hero's words leave early on a phone, before they climb over the mark
-      const ha = G.compact ? (s.y / G.vh > 0.1 ? 0 : 1) : 1;
+      for (const r of extras) {
+        if (r.el.classList.contains("cta")) {
+          const top = ((G.ctaBox?.top ?? r.top) - s.y) / G.vh;
+          setM(r.el, top > ctaOff(G) && top < CTA_ON ? 1 : 0);
+        } else setM(r.el, present((r.top - s.y) / G.vh));
+      }
+      // the hero's words leave early on a phone, before they climb over the mark: they fade with the first tenth of a screen of scroll
+      const ha = G.compact ? 1 - sstep(0.02, 0.11, s.y / G.vh) : 1;
       if (ha !== heroM) {
         heroM = ha;
         for (const el of heroEls) {
-          el._m = ha;
-          if (ha === 1) el.style.removeProperty("--m");
-          else el.style.setProperty("--m", "0");
+          if (ha === 1) {
+            el._m = 1;
+            el.style.removeProperty("--m");
+          } else setM(el, ha);
         }
+        if (ha === 1) for (const el of heroEls) mState.delete(el);
       }
     }
-    /** The station's entries: the one on the reading line is lit (.on, a warm colour) and the rest sit back (--a). */
-    function drawEntries(Fr: Frame): void {
+    /** The station's entries: the one on the reading line is lit (a warm colour, --on) and the rest sit back (--a). Continuous in the scroll: an entry warms as the
+     *  reading line reaches it and lets go as the station hands over (with its body in the scene: director.ts), never at a threshold. matchLit: how lit each
+     *  example member is by the picker's picks (eased, --mt). The .on class still follows the lit entry, for what reads it as a state. */
+    function drawEntries(Fr: Frame, matchLit: number[]): void {
       const id = STATIONS[Fr.k];
+      const keep = 1 - sstep(0.3, 0.5, Fr.w);
+      const lead = sstep(-0.32, -0.12, Fr.c);
       for (const sid of STATIONS) {
         const els = entryEls[sid];
         if (!els) continue;
-        const active = sid === id && Fr.w < 0.6;
+        const active = sid === id;
         els.forEach((el, i) => {
-          const on = active && Fr.c >= -0.2 ? clamp(1 - Math.abs(Fr.c - i) * 2) : 0;
+          const on = active ? clamp(1 - Math.abs(Fr.c - i) * 2) * keep * lead : 0;
           if (sid === id) onVal[i] = on;
-          el.style.setProperty("--a", (0.8 + 0.2 * on).toFixed(3));
+          const a = (0.8 + 0.2 * on).toFixed(3);
+          const o = on.toFixed(3);
+          const mt = sid === "community" ? (matchLit[i] ?? 0).toFixed(3) : "";
+          const key = `${a}/${o}/${mt}`;
+          if (varState.get(el) !== key) {
+            varState.set(el, key);
+            el.style.setProperty("--a", a);
+            el.style.setProperty("--on", o);
+            if (mt) el.style.setProperty("--mt", mt);
+          }
           const flag = on > 0.5;
           if (onState.get(el) !== flag) {
             onState.set(el, flag);
@@ -367,7 +404,8 @@ export async function startEngine(root: HTMLElement, { signal }: { signal: Abort
       const dist = Math.hypot(dx, dy);
       // continuous in the scroll (no hysteresis): it draws as the action rises into the lower band, and lets go once the visitor is taken into orbit
       const yc = ((box.top + box.bottom) / 2 - s.y) / G.vh;
-      const on = sstep(0.97, 0.84, yc) * (1 - sstep(0.1, 0.55, v.p));
+      const off = ctaOff(G);
+      const on = sstep(0.97, 0.84, yc) * sstep(off, off + 0.08, (box.top - s.y) / G.vh) * (1 - sstep(0.1, 0.55, v.p)); // and it retracts before the action leaves
       if (on < 0.02 || dist < v.r + 40) sig.style.opacity = "0";
       else {
         const L = Math.max(0, dist - v.r - 12) * ease.outCubic(on);
@@ -389,6 +427,46 @@ export async function startEngine(root: HTMLElement, { signal }: { signal: Abort
     let joinStart: number | null = params.joined ? -99 : null; // ?joined shows the finished orbit insertion; pressing the main button plays it
     let markState: { cx: number; cy: number; r: number } | null = null;
     let matches: number[] | null = null;
+    // the hero's audience row and the picker's matches change the scene over about a quarter of a second, not at once (a frozen frame shows where they settle)
+    const aud = [0, 0, 0, 0, 0, 0];
+    const matchNow = [0, 0, 0, 0];
+    const matchLit = [0, 0, 0, 0]; // the members' words: lit whenever they share any pick (as the .match class says), eased in and out the same way
+    function easeInputs(dt: number): boolean {
+      let moving = false;
+      const go = (cur: number, to: number): number => {
+        if (frozen || Math.abs(to - cur) < 0.004) return to;
+        moving = true;
+        return damp(cur, to, 12, dt);
+      };
+      for (let i = 0; i < aud.length; i++) aud[i] = go(aud[i], focusAud === i ? 1 : 0);
+      for (let i = 0; i < matchNow.length; i++) matchNow[i] = go(matchNow[i], matches?.[i] ?? 0);
+      for (let i = 0; i < matchLit.length; i++) matchLit[i] = go(matchLit[i], (matches?.[i] ?? 0) > 0 ? 1 : 0);
+      return moving;
+    }
+    // The bodies ease their light over a few frames: one that the words or the mark slide past at speed dims and returns instead of blinking, and one that lifts
+    // off or lands does not jump. A frozen frame (the checks) shows where they settle. A body that was not drawn last frame comes back from nothing.
+    const bodyA = new Map<string, { a: number; f: number }>();
+    let bodyF = 0;
+    function easeBodies(Fr: Frame, dt: number): boolean {
+      let moving = false;
+      const f = ++bodyF;
+      for (const b of Fr.bodies) {
+        const st = bodyA.get(b.key);
+        const cur = st && st.f === f - 1 ? st.a : 0;
+        let v = b.a;
+        if (!frozen && Math.abs(v - cur) > 0.004) {
+          v = damp(cur, v, 14, dt);
+          moving = true;
+        }
+        if (st) {
+          st.a = v;
+          st.f = f;
+        } else bodyA.set(b.key, { a: v, f });
+        if (Fr.visitor && b.key === "visitor") Fr.visitor.a = v;
+        b.a = v;
+      }
+      return moving;
+    }
     window.__mark = () => markState;
     const maxDpr = (): number => (window.innerWidth < 900 ? 1.5 : 2);
 
@@ -398,6 +476,7 @@ export async function startEngine(root: HTMLElement, { signal }: { signal: Abort
     let lpx = -1;
     let lpy = -1;
     let lastMove = 0;
+    let easing = false;
     function frame(s: StageState, dt0: number): void {
       let dt = dt0;
       if (s.pointer.x !== lpx || s.pointer.y !== lpy) {
@@ -405,7 +484,9 @@ export async function startEngine(root: HTMLElement, { signal }: { signal: Abort
         lpy = s.pointer.y;
         lastMove = s.t;
       }
-      if (!frozen && dt > 0 && s.idle > 1.5 && s.t - lastMove > 1.5) {
+      // ...but never while something is still on its way: the entrance (2.8 s), a glyph easing in or out, the join
+      const busy = easing || nowSeconds() < 3.2 || (joinStart !== null && joinStart !== -99 && nowSeconds() - joinStart < 4.5);
+      if (!frozen && dt > 0 && !busy && s.idle > 1.5 && s.t - lastMove > 1.5) {
         acc += dt;
         if (++tick % 4) return;
         dt = acc;
@@ -429,13 +510,15 @@ export async function startEngine(root: HTMLElement, { signal }: { signal: Abort
       }
       const jt = joinStart === null ? -1 : T - joinStart;
       const join = jt < 0 ? { p: 0, pulse: 0, flash: 0 } : { p: clamp(jt / 1.6), pulse: jt > 0.9 && jt < 3.2 ? clamp((jt - 0.9) / 2.3) : 0, flash: Math.exp(-Math.max(0, jt - 1.3) * 1.1) };
+      easing = easeInputs(dt || 0.016);
       drawMasks(s);
       const p0 = performance.now();
-      const Fr = director.frame(s, T, { build, entrance, focusAud, drift: frozen ? 0 : 1, flowOn: !frozen, join, matches }, glx.cam);
+      const Fr = director.frame(s, T, { build, entrance, focusAud, aud, drift: frozen ? 0 : 1, flowOn: !frozen, join, matches: matchNow }, glx.cam);
+      if (easeBodies(Fr, dt || 0.016)) easing = true;
       const p1 = performance.now();
-      glx.render(Fr, s.vw, s.vh, maxDpr());
+      glx.render(Fr, s.vw, director.G?.sh ?? s.vh, maxDpr());
       const p2 = performance.now();
-      drawEntries(Fr);
+      drawEntries(Fr, matchLit);
       drawLeaders(Fr, s);
       drawSignal(Fr, s, jt);
       navApi.entrance(T);
@@ -527,7 +610,7 @@ export async function startEngine(root: HTMLElement, { signal }: { signal: Abort
     // what the page leaves behind when it goes: no words switched off, no inline state of ours
     own(() => {
       for (const el of [...mState.keys(), ...heroEls]) (el as HTMLElement).style.removeProperty("--m");
-      for (const els of Object.values(entryEls)) for (const el of els) { el.style.removeProperty("--a"); el.classList.remove("on"); }
+      for (const els of Object.values(entryEls)) for (const el of els) { for (const v of ["--a", "--on", "--mt"]) el.style.removeProperty(v); el.classList.remove("on"); }
       for (const ld of leaderEls.values()) ld?.removeAttribute("style");
       sig?.removeAttribute("style");
       spark?.removeAttribute("style");

@@ -17,7 +17,7 @@ const N_RECTS = 6;
 const VERT = /* glsl */ `
   attribute vec3 aStart; attribute float aSize, aPhase, aDelay;
   uniform float uTime, uPR, uRef, uBuild, uAlpha, uHiAmt, uKind, uFlow, uStreak, uLoose, uPulse, uPulseW, uMarkR, uMid, uRailX;
-  uniform vec3 uCol, uHi; uniform vec2 uRes, uMarkC; uniform vec4 uCopy[${N_RECTS}];
+  uniform vec3 uCol, uHi; uniform vec2 uRes, uMarkC; uniform vec4 uCopy[${N_RECTS}]; uniform float uCopyK[${N_RECTS}];
   varying vec3 vCol; varying float vA, vS;
   float h11(float x) { return fract(sin(x * 127.1) * 43758.5453); }
   void main() {
@@ -51,7 +51,7 @@ const VERT = /* glsl */ `
         vec4 r = uCopy[i];
         float ax = smoothstep(r.x - 26.0, r.x + 26.0, sp.x) * (1.0 - smoothstep(r.z - 26.0, r.z + 26.0, sp.x));
         float ay = smoothstep(r.y - 26.0, r.y + 26.0, sp.y) * (1.0 - smoothstep(r.w - 26.0, r.w + 26.0, sp.y));
-        mask *= mix(1.0, 0.08, ax * ay);
+        mask *= mix(1.0, 0.08, ax * ay * uCopyK[i]);  // words that are fading out keep less of the dust away
       }
     }
     vCol = mix(uCol, uHi, uHiAmt);
@@ -186,6 +186,7 @@ export async function createGL(canvas: HTMLCanvasElement, world: World, glyphNam
     uMarkC: { value: new Vector2() }, uMarkR: { value: 1 }, uRailX: { value: 0 }, uStreak: { value: 0 }, uSDir: { value: new Vector2(0, 1) },
     uLoose: { value: 0 }, uPulse: { value: 0 }, uPulseW: { value: 1.6 },
     uCopy: { value: Array.from({ length: N_RECTS }, () => new Vector4(-999, -999, -999, -999)) },
+    uCopyK: { value: new Array<number>(N_RECTS).fill(0) },
   };
   const makeMat = (kind: number, col: Color): ShaderMaterial => {
     const m = new ShaderMaterial({
@@ -353,6 +354,7 @@ export async function createGL(canvas: HTMLCanvasElement, world: World, glyphNam
     for (let i = 0; i < N_RECTS; i++) {
       const r = F.rects?.[i];
       shared.uCopy.value[i].set(r ? r[0] : -999, r ? r[1] : -999, r ? r[2] : -999, r ? r[3] : -999);
+      shared.uCopyK.value[i] = r ? r[4] : 0;
     }
 
     // sky: a slow turn about the vertical axis (the far layer), the whole sphere never moves relative to the mark's frame otherwise
