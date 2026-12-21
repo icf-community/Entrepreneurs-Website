@@ -92,7 +92,8 @@ export function BulkReview<T>({ items, getId, renderCard, bulkApprove, bulkRejec
 
   return (
     <div className="space-y-4">
-      {items.length > 0 && (
+      {/* One item has its own box; a second box that ticks the same one only doubles it. */}
+      {items.length > 1 && (
         <Checkbox
           label={`Select all (${items.length})`}
           checked={allSelected}

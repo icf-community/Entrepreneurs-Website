@@ -96,7 +96,7 @@ export default async function OpportunityPage({ params }: { params: Promise<Para
         {(o.sectors.length > 0 || o.skills.length > 0) && (
           <div className="flex flex-wrap gap-1.5">
             {o.sectors.map((s) => (
-              <Badge key={`sec-${s}`} tone="lit">{s}</Badge>
+              <Badge key={`sec-${s}`}>{s}</Badge>
             ))}
             {o.skills.map((s) => (
               <Badge key={`skl-${s}`}>{s}</Badge>

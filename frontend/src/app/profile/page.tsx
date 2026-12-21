@@ -134,9 +134,10 @@ export default async function ProfilePage() {
       <Page>
         <PageHead
           className="mb-8"
-          context={<Trail href="/settings" label="Settings" current="Your profile" />}
-          title="Edit your details"
-          lede="Changes are visible in the directory once you're approved."
+          context={<Trail href="/settings" label="Settings" />}
+          title="Your profile"
+          infoLabel="About your profile"
+          info="Changes are visible in the directory once you're approved."
         />
 
         <SettingsColumn>

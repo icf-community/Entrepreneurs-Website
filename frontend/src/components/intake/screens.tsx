@@ -248,11 +248,6 @@ const CARD_WIDTH = "w-[200px] shrink-0";
 /** The band at the top of a member card: their photo, or their initials on a quiet tint. */
 const CARD_BAND = "flex h-28 w-full items-center justify-center bg-tint-2 font-display text-heading text-text-secondary";
 
-function roleSubtitle(role: Affiliation, gradYear: number | null): string {
-  if (role === "alum") return `Alum · ${gradYear ?? "—"}`;
-  return gradYear ? `Student · class of ${gradYear}` : "Imperial student";
-}
-
 function MatchCard({ member: m, onOpen }: { member: DirectoryMember; onOpen: () => void }) {
   return (
     <li className={CARD_WIDTH}>
@@ -309,7 +304,7 @@ function SelfCard({ name, photoPreview, role, gradYear }: {
         <div className="p-4">
           <span className="block text-body font-medium text-text-primary">{name}</span>
           <span className="mt-0.5 block text-small leading-[1.5] text-text-muted">
-            {roleSubtitle(role, gradYear)}
+            {memberSubtitle({ role, gradYear })}
           </span>
         </div>
       </Panel>

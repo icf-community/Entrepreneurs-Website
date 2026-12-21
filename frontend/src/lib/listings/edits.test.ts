@@ -36,7 +36,15 @@ describe("changedFields", () => {
 
   it("compares arrays by contents, not by identity", () => {
     expect(changedFields({ skill_ids: [1, 2] }, { skill_ids: [1, 2] })).toEqual([]);
-    expect(changedFields({ skill_ids: [1, 2] }, { skill_ids: [2, 1] })).toEqual(["skill_ids"]);
+    expect(changedFields({ skill_ids: [1, 2] }, { skill_ids: [1, 3] })).toEqual(["skill_ids"]);
+    expect(changedFields({ skill_ids: [1, 2] }, { skill_ids: [1, 2, 3] })).toEqual(["skill_ids"]);
+  });
+
+  it("treats id lists as sets: the same skills in another order are unchanged", () => {
+    // skill_ids and sector_ids live in junction tables with no order, so a
+    // reorder applies as nothing and must not put a row in front of a reviewer.
+    expect(changedFields({ skill_ids: [1, 2] }, { skill_ids: [2, 1] })).toEqual([]);
+    expect(changedFields({ sector_ids: [] }, { sector_ids: [] })).toEqual([]);
   });
 
   it("only walks the proposed keys — the payload defines the writable set", () => {

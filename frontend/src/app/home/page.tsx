@@ -136,8 +136,8 @@ export default async function HomePage() {
 
             <Section
               className="xl:row-span-2 xl:grid-rows-subgrid"
-              title="VCs and Grants"
-              actions={<ViewAll href="/vcs" label="VCs and Grants" />}
+              title="Grants & VCs"
+              actions={<ViewAll href="/vcs" label="Grants & VCs" />}
             >
               <Suspense fallback={<RowsSkeleton />}>
                 <Vcs data={vcs} />
@@ -278,16 +278,17 @@ async function Events({ data }: { data: ReturnType<typeof newestEvents> }) {
     );
   }
   return (
-    // One list, so every card stays a link inside a list item. The newest event is given the room.
+    // One list, so every card stays a link inside a list item. Of the newest three, the soonest is given the room, and the
+    // other two follow in date order: a list of events is read by when they happen.
     <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      {latest.map((e, i) =>
+      {[...latest].sort((a, b) => Date.parse(a.eventAt) - Date.parse(b.eventAt)).map((e, i) =>
         i === 0 ? (
           <li key={e.id} className="sm:col-span-2 xl:col-span-1 xl:row-span-2">
             <Panel interactive className="relative flex h-full min-h-44 flex-col justify-between gap-8 p-6 sm:p-7">
-              {/* the room the newest event is given holds its day, large, like a page of a desk calendar; the title and the place sit at the foot */}
+              {/* the room the soonest event is given holds its day, large, like a page of a desk calendar; the title and the place sit at the foot */}
               <div className="flex items-start justify-between gap-4">
                 <DayMark at={e.eventAt} />
-                {e.isSocietyEvent && <Badge tone="lit">Society event</Badge>}
+                {e.isSocietyEvent && <Badge>Society event</Badge>}
               </div>
               <div className="grid gap-2">
                 <Link

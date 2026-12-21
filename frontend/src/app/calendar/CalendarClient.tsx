@@ -62,7 +62,7 @@ const KIND_ICON: Record<ListingKind, IconName> = {
 const KIND_LABEL: Record<ListingKind, string> = {
   opportunity:  "Opportunity deadline",
   event:        "Event",
-  vc_grant:     "VC / grant deadline",
+  vc_grant:     "Grant or VC deadline",
 };
 
 const ROLE_LABEL: Record<Role, string> = {
@@ -75,7 +75,8 @@ const ROLE_LABEL: Record<Role, string> = {
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 export default function CalendarClient({ items }: { items: CalItem[] }) {
-  const [view, setView] = useState<View>("month");
+  // The agenda first: a member's few dates are all in one list, where a month grid showed one of six (and on a phone, a page of empty cells).
+  const [view, setView] = useState<View>("list");
   const [selected, setSelected] = useState<CalItem | null>(null);
   // Capture "now" once at mount so re-renders don't change the cutoff
   // and React's purity rule isn't violated by calling Date.now() in
@@ -108,7 +109,7 @@ export default function CalendarClient({ items }: { items: CalItem[] }) {
           340, because its label keeps room for the longest month, so a row any narrower dropped the toggle under it.) Below that it stacks, the
           toggle and count first (so the toggle stays where it is when the view changes) and the stepper under them. DOM order is the same on both:
           the toggle, then the stepper; `order` only moves them on the wider row. */}
-      <div className="mb-3 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className={`${view === "month" ? "mb-3" : "mb-5"} flex flex-wrap items-center gap-x-6 gap-y-3`}>
         <ButtonTabs<View>
           variant="segmented"
           size="sm"
@@ -146,7 +147,8 @@ export default function CalendarClient({ items }: { items: CalItem[] }) {
         )}
       </div>
 
-      <LegendRow />
+      {/* the key to the month grid's marks; the list names each row's kind in its own words, so it needs none */}
+      {view === "month" && <LegendRow />}
 
       {/* Each view owns its own empty state now — previously a single
           shared message replaced BOTH views whenever upcoming was empty,
@@ -167,7 +169,7 @@ function LegendRow() {
     <ul className="mb-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-small text-text-muted">
       <LegendMark kind="event"       label="Event" />
       <LegendMark kind="opportunity" label="Opportunity deadline" />
-      <LegendMark kind="vc_grant"    label="VC / grant deadline" />
+      <LegendMark kind="vc_grant"    label="Grant or VC deadline" />
     </ul>
   );
 }

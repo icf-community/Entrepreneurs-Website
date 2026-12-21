@@ -44,14 +44,17 @@ export type ListingEdit = {
  * and the "fields changed" line in the proposal email agree by
  * construction. Compared as JSON text: the two sides come from the same
  * jsonb builder, so a value that renders identically really is unchanged.
+ * The only arrays in a payload are id sets (skill_ids, sector_ids), stored
+ * in junction tables with no order, so they are compared sorted: the same
+ * skills picked in another order are not a change.
  */
 export function changedFields(
   current: Record<string, unknown>,
   proposed: Record<string, unknown>,
 ): string[] {
-  return Object.keys(proposed).filter(
-    (k) => JSON.stringify(proposed[k] ?? null) !== JSON.stringify(current[k] ?? null),
-  );
+  const norm = (v: unknown) =>
+    JSON.stringify(Array.isArray(v) ? [...v].sort() : (v ?? null));
+  return Object.keys(proposed).filter((k) => norm(proposed[k]) !== norm(current[k]));
 }
 
 /** Human labels for the diff view and the notification email. */
@@ -82,6 +85,7 @@ export const FIELD_LABELS: Record<string, string> = {
   apply_url: "Apply URL",
   skill_ids: "Skills",
   sector_ids: "Sectors",
+  eligible_audience: "Open to",
 };
 
 export function fieldLabel(key: string): string {

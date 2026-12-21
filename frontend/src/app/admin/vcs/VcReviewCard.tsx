@@ -82,7 +82,7 @@ export default function VcReviewCard({ vc: v }: { vc: Vc }) {
               {" · submitted "}<span className="data">{submittedOn}</span>
             </span>
           </span>
-          <Badge tone="lit" className="shrink-0">{v.kind === "vc" ? "VC" : "Grant"}</Badge>
+          <Badge className="shrink-0">{v.kind === "vc" ? "VC" : "Grant"}</Badge>
         </span>
       }
       footer={

@@ -160,6 +160,11 @@ export function formatMonthYear(year: number, month: number): string {
   return `${MONTHS_LONG[month - 1]} ${year}`;
 }
 
+/** "September", from a 1-12 month. */
+export function formatMonthName(month: number): string {
+  return MONTHS_LONG[month - 1] ?? UNAVAILABLE;
+}
+
 /** "September 2026" shortened to "Sep 2026", from a 1-12 month. */
 export function formatMonthYearShort(year: number, month: number): string {
   return `${MONTHS[month - 1]} ${year}`;

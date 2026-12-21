@@ -48,10 +48,10 @@ export default async function VcPage({ params }: { params: Promise<Params> }) {
         isAdmin={isAdmin}
         backHref={BACK.href}
         backLabel={BACK.label}
-        eyebrow="Grants & VCs"
-        title="This listing is no longer available"
+        eyebrow="Grant or VC"
+        title="This grant or VC is no longer listed"
       >
-        <ListingGone kind="VC/grant" backHref={BACK.href} backLabel="Browse grants & VCs" />
+        <ListingGone kind="grant or VC" backHref={BACK.href} backLabel="Browse grants & VCs" />
       </ListingDetailShell>
     );
   }
@@ -72,7 +72,7 @@ export default async function VcPage({ params }: { params: Promise<Params> }) {
       isAdmin={isAdmin}
       backHref={BACK.href}
       backLabel={BACK.label}
-      eyebrow="Grants & VCs"
+      eyebrow="Grant or VC"
       title={v.name}
       meta={[kindLabel, v.amount].filter(Boolean).join(" · ")}
       actions={<VcLinkButton id={v.id} href={v.link} />}

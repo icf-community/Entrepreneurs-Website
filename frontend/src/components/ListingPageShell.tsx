@@ -22,7 +22,7 @@ import { Page } from "@/components/ui/Page";
 // --content-max); FilteredListLoadingSkeleton draws the same ones.
 export default function ListingPageShell({
   active, isAdmin, name, justSubmitted, submittedKind,
-  title, summary, cta, actions, children,
+  title, info, summary, cta, actions, children,
 }: {
   active: "opportunities" | "events" | "vcs";
   isAdmin: boolean;
@@ -32,6 +32,8 @@ export default function ListingPageShell({
   /** Noun for the post-submission banner, e.g. "opportunity". */
   submittedKind: string;
   title: string;
+  /** What the page is, behind an info button after the title (PageHead info): the title is the rail's word for it. */
+  info?: ReactNode;
   /** One line under the heading: the item count, where the page's filter row does not already give it. May be a suspended
    *  node when the count depends on the data being streamed in. PageHead sets a
    *  node that is not a plain string in a div, not a p: while the count streams
@@ -60,6 +62,7 @@ export default function ListingPageShell({
         <PageHead
           className="mb-8"
           title={title}
+          info={info}
           lede={summary}
           actions={
             <>

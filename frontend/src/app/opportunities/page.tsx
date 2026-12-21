@@ -55,7 +55,8 @@ export default async function OpportunitiesPage({
       isAdmin={isAdmin}
       justSubmitted={justSubmitted}
       submittedKind="opportunity"
-      title="Roles from the Foundry network"
+      title="Opportunities"
+      info="Roles from the Foundry network. Members post them, and each is reviewed before it appears here."
       summary={
         <Suspense fallback={<Skeleton className="h-5 w-36" />}>
           <OpportunityCount data={data} />
@@ -114,7 +115,7 @@ async function BookmarksLink({ data }: { data: Promise<OpportunitiesData> }) {
   const { bookmarkedIds } = await data;
   return (
     <ButtonLink href="/my-bookmarks" variant="ghost" size="md" leading={<Icon name="bookmark" size={18} />}>
-      Your bookmarks{bookmarkedIds.length > 0 ? ` (${bookmarkedIds.length})` : ""}
+      Saved{bookmarkedIds.length > 0 ? ` (${bookmarkedIds.length})` : ""}
     </ButtonLink>
   );
 }

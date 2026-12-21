@@ -11,7 +11,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 export function ListingGoneNotice({
   kind, onDismiss,
 }: {
-  kind: "opportunity" | "event" | "VC/grant";
+  kind: "opportunity" | "event" | "grant or VC";
   onDismiss: () => void;
 }) {
   return (

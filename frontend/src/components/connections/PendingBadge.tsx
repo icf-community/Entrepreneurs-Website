@@ -31,7 +31,8 @@ import { Badge } from "@/components/ui/Badge";
 //    500K/month Upstash budget on every page view.
 // ════════════════════════════════════════════════════════════════════
 
-export function PendingBadge() {
+/** The member's pending-request count from the same cached store (0 until it loads, and on any failure). */
+export function usePendingCount(): number {
   const [count, setCount] = useState(() => getCachedCount() ?? 0);
 
   useEffect(() => {
@@ -50,6 +51,11 @@ export function PendingBadge() {
     return () => { cancelled = true; listeners.delete(load); };
   }, []);
 
+  return count;
+}
+
+export function PendingBadge() {
+  const count = usePendingCount();
   if (count <= 0) return null;
 
   return (

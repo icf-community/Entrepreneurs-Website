@@ -53,7 +53,7 @@ test("the feed is reachable from the sidebar", async ({ page }) => {
   await page.goto("/home");
   await page.getByRole("link", { name: "Community", exact: true }).first().click();
   await expect(page).toHaveURL(/\/community$/);
-  await expect(page.getByRole("heading", { name: /happening/i })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Community", level: 1 })).toBeVisible();
 });
 
 test("a member can post, see it in the feed and in My posts, then delete it", async ({ page }) => {

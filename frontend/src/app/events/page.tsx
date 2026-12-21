@@ -40,7 +40,8 @@ export default async function EventsPage({
       isAdmin={isAdmin}
       justSubmitted={justSubmitted}
       submittedKind="event"
-      title="Upcoming Foundry events"
+      title="Events"
+      info="Upcoming Foundry events. Anyone in the Foundry can post one, and each is reviewed before it appears here."
       cta={{ href: "/events/new", label: "Post an event →" }}
     >
       <Suspense

@@ -24,13 +24,14 @@ const TAB_LABEL: Record<Tab, string> = {
   all:          "All",
   opportunity:  "Opportunities",
   event:        "Events",
-  vc_grant:     "VCs & grants",
+  vc_grant:     "Grants & VCs",
 };
 
-const KIND_BADGE: Record<ListingKind, string> = {
+// The glyph's name: on "All" it is the only thing that says which kind a row is, so it is read out, not decorative.
+const KIND_NAME: Record<ListingKind, string> = {
   opportunity:  "Opportunity",
   event:        "Event",
-  vc_grant:     "VC / grant",
+  vc_grant:     "Grant or VC",
 };
 
 const KIND_ICON: Record<ListingKind, IconName> = {
@@ -145,7 +146,8 @@ function Row({ item, onUnmark }: { item: ActivityItem; onUnmark: () => void }) {
           <Icon name="arrow-up-right" size={16} />
         </ButtonLink>
       )}
-      <Button variant="dangerGhost" size="sm" onClick={onUnmark}>
+      {/* undoing a mark loses nothing (mark it again from the listing), so it is a plain control, not a red one on every row */}
+      <Button variant="ghost" size="sm" onClick={onUnmark}>
         Unmark
       </Button>
     </>
@@ -154,16 +156,17 @@ function Row({ item, onUnmark }: { item: ActivityItem; onUnmark: () => void }) {
   return (
     <Entry
       as="li"
-      glyph={<Icon name={KIND_ICON[item.listingKind]} size={20} />}
+      glyph={<Icon name={KIND_ICON[item.listingKind]} size={20} title={KIND_NAME[item.listingKind]} />}
       title={item.title}
       href={internalHref}
       meta={item.subtitle ?? undefined}
       trailing={actions}
       className={`items-start rounded-none px-4 py-4 sm:px-5 ${STACK_TRAILING}`}
     >
+      {/* the glyph and the tab already say what kind it is; the row says what you did. Every row here is marked, so the mark
+          is a word, not a light */}
       <div className="mt-2 flex flex-wrap items-center gap-2">
-        <Badge>{KIND_BADGE[item.listingKind]}</Badge>
-        <Badge tone="lit">{item.actionType === "going" ? "Going" : "Applied"}</Badge>
+        <Badge>{item.actionType === "going" ? "Going" : "Applied"}</Badge>
         {expired && <Badge>Listing expired</Badge>}
       </div>
       <p className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-small text-text-muted">

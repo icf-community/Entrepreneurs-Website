@@ -92,7 +92,7 @@ export default async function EventPage({ params }: { params: Promise<Params> })
           <Fact label="Organiser">
             <span className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
               {ev.organiserName}
-              {ev.isSocietyEvent && <Badge tone="lit">Society event</Badge>}
+              {ev.isSocietyEvent && <Badge>Society event</Badge>}
             </span>
           </Fact>
           <Fact label="Posted by">
