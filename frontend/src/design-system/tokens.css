@@ -12,7 +12,12 @@
 
    Everything below is a role built from those six. Components never name a hue; they name a role (bg-bg-card, text-text-muted,
    border-border-strong, bg-accent, text-lit …). Tailwind's token utilities read these variables, so a change here is a change everywhere.
-   Contrast for the pairs that carry text and controls is pinned by src/design-system/tokens.contrast.test.ts.
+   Contrast for the pairs that carry text and controls is pinned by src/design-system/tokens.contrast.test.ts, in both skies.
+
+   Two skies. The night (below, the default) and the day (`:root[data-theme="light"]`, at the end of this file): the same six lights,
+   re-cast for paper. By day the field is paper, the ink is the night itself, and the one action is the night (a cream action would vanish
+   on paper), so the page reads as the sky's own star chart: printed, not lit. Amber stays light. A component names a role and never knows
+   which sky it is under; theme.ts decides which one the page wears before it paints (the visitor's choice, or their device's).
 
    Written in OKLCH. `@theme static` so every variable is always emitted (the landing scene reads them at runtime for WebGL colours).
    ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
@@ -70,6 +75,23 @@
   /* the older name for "a status that must not read as primary": a review waiting, a listing about to expire */
   --color-signal:       var(--color-warm);
   --color-signal-muted: color-mix(in oklab, var(--color-warm) 14%, transparent);
+
+  /* ── 6b. The light a surface catches, and the things behind and over a page. Named so the day can re-cast them: by night the whisper of top light
+        is ink and a scrim is more night; by day the whisper is white and a scrim is a veil of ink. ─────────────────────────────────────────── */
+  --color-highlight:    color-mix(in oklab, var(--color-ink) 4%, transparent);    /* the inset top edge every surface carries */
+  --color-highlight-2:  color-mix(in oklab, var(--color-ink) 7%, transparent);    /* the same on something pressed or a skeleton's sweep */
+  --color-scrim:        color-mix(in oklab, var(--color-void) 72%, transparent);  /* behind a drawer or a sheet */
+  --color-backdrop:     color-mix(in oklab, var(--color-void) 82%, transparent);  /* behind a dialog */
+  --color-on-warm:      var(--color-void);                                         /* words on an amber disc (a count) */
+  --color-on-accent:    var(--color-void);                                         /* words on the one action */
+  --color-accent-hover: color-mix(in oklab, var(--color-sun) 70%, var(--color-star));
+  --color-selection:    var(--color-warm);
+  --color-on-selection: var(--color-void);
+  --color-dust:         oklch(0.79 0.035 250);                                       /* the atmosphere's star dust (the tiles are alpha only) */
+  /* what a control rests on: a field, a choice, a ring (field), and a ghost button or the current row of the rail (control). By night they are
+     ink laid over the night; by day they are white sheets on the paper, the way a printed form leaves its boxes blank. */
+  --color-field:        var(--color-tint-1);
+  --color-control:      var(--color-tint-2);
 
   /* ── 7. Status. Used sparingly, always with a word or a drawn mark beside the colour. ──────────────────────────── */
   --color-danger:        oklch(0.75 0.15 28);
@@ -134,6 +156,8 @@
   --shadow-lit:    0 0 0 1px var(--color-lit-line), 0 14px 46px -12px color-mix(in oklab, var(--color-warm) 55%, transparent);
   --shadow-pop:    0 18px 50px -14px oklch(0 0 0 / 0.65), 0 2px 8px -2px oklch(0 0 0 / 0.4);
   --shadow-button: inset 0 1px 0 oklch(1 0 0 / 0.55), inset 0 -1px 0 oklch(0 0 0 / 0.08);
+  /* a surface at rest: nothing by night (tone and a hairline carry it); by day the faintest contact shadow, the way paper sits on paper */
+  --shadow-rest:   0 0 0 0 transparent;
 
   /* ── 11. Motion. One curve (an exponential ease-out) and four durations. Idle loops are slow (8 s and up). ──────── */
   --ease-out:    cubic-bezier(0.16, 1, 0.3, 1);
@@ -166,4 +190,82 @@
   --appbar-height: 76px;                      /* the phone's top bar: a 45 px ring plus its clear space */
   --focus-ring: 2px solid var(--color-focus);
   --focus-offset: 3px;                        /* the offset puts the ring on the page, so it reads on a cream fill too */
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════
+   The day. The same six lights re-cast for paper, and the roles that do not follow from them by mixing. theme.ts sets data-theme on <html>
+   before the first paint: "light" when the visitor chose it, or when they chose nothing and their device is light. Everything not listed
+   here is derived from the six (text steps, tints, washes) and follows on its own. Pinned at the same contrasts as the night.
+   ═══════════════════════════════════════════════════════════════════════════════════════════════════════════════ */
+:root[data-theme="light"] {
+  color-scheme: light;
+
+  /* the six lights, by day: paper, the night as ink, the night's deepest step for the mark, the night as the one action, a deeper amber, a deeper cold */
+  --color-void: oklch(0.982 0.0045 85);
+  --color-ink:  oklch(0.235 0.026 258);
+  --color-star: oklch(0.17 0.028 258);
+  --color-sun:  oklch(0.25 0.034 258);
+  --color-warm: oklch(0.75 0.145 64);
+  --color-cool: oklch(0.53 0.05 250);
+
+  /* surfaces: paper, a shade of it for bands and the rail, and white sheets laid on it */
+  --color-bg-secondary:  oklch(0.962 0.006 82);
+  --color-bg-card:       oklch(0.997 0.0015 85);
+  --color-bg-card-hover: oklch(0.992 0.0045 80);
+  --color-bg-raised:     oklch(1 0 0);
+
+  /* ink, two lighter steps (the night mixed into paper) */
+  --color-text-secondary: color-mix(in oklab, var(--color-ink) 82%, var(--color-void));
+  --color-text-muted:     color-mix(in oklab, var(--color-ink) 70%, var(--color-void));
+
+  /* lines: a hairline is lighter on paper than on the night; a pressable edge keeps its 3:1 */
+  --color-border:        color-mix(in oklab, var(--color-ink) 14%, var(--color-void));
+  --color-border-subtle: color-mix(in oklab, var(--color-ink) 9%, var(--color-void));
+  --color-border-strong: oklch(0.6 0.022 255);
+  --color-edge-hover:    color-mix(in oklab, var(--color-lit) 45%, var(--color-border-strong));
+  --color-edge-lit:      oklch(0.6 0.13 58);
+
+  /* the action is the night: a link is ink, a lit word a deep amber */
+  --color-accent-light:  color-mix(in oklab, var(--color-sun) 86%, var(--color-warm));
+  --color-accent-dim:    color-mix(in oklab, var(--color-sun) 76%, var(--color-void));
+  --color-accent-muted:  color-mix(in oklab, var(--color-warm) 16%, transparent);
+  --color-accent-hover:  color-mix(in oklab, var(--color-sun) 84%, var(--color-cool));
+
+  /* light itself, by day: the same amber as a wash and a glow, and a burnt amber wherever it must be read */
+  --color-lit:       oklch(0.52 0.12 55);
+  --color-lit-muted: color-mix(in oklab, var(--color-warm) 16%, transparent);
+  --color-lit-line:  color-mix(in oklab, var(--color-warm) 55%, transparent);
+  --color-lit-glow:  color-mix(in oklab, var(--color-warm) 26%, transparent);
+  --color-signal:    var(--color-lit);
+
+  /* status */
+  --color-danger:  oklch(0.47 0.18 27);
+  --color-danger-muted: color-mix(in oklab, var(--color-danger) 9%, transparent);
+  --color-danger-line:  color-mix(in oklab, var(--color-danger) 50%, transparent);
+  --color-success: oklch(0.5 0.11 160);
+  --color-success-muted: color-mix(in oklab, var(--color-success) 10%, transparent);
+
+  /* people: the same three lights, deep enough to be read on paper */
+  --color-person-warm: oklch(0.475 0.11 56);
+  --color-person-sun:  oklch(0.48 0.085 85);
+  --color-person-cool: oklch(0.465 0.1 245);
+
+  /* the light a surface catches, and what sits behind and over a page */
+  --color-highlight:    oklch(1 0 0 / 0.75);
+  --color-highlight-2:  color-mix(in oklab, var(--color-ink) 5%, transparent);
+  --color-scrim:        color-mix(in oklab, var(--color-star) 34%, transparent);
+  --color-backdrop:     color-mix(in oklab, var(--color-star) 40%, transparent);
+  --color-on-warm:      var(--color-star);
+  --color-on-accent:    var(--color-void);
+  --color-selection:    color-mix(in oklab, var(--color-warm) 42%, var(--color-void));
+  --color-on-selection: var(--color-star);
+  --color-dust:         oklch(0.45 0.04 255);
+  --color-field:        var(--color-bg-card);
+  --color-control:      var(--color-bg-card);
+
+  /* depth: by day a shadow is ink, not black, and it is softer, because paper does not hide one */
+  --shadow-pop:    0 22px 48px -18px oklch(0.25 0.04 258 / 0.22), 0 2px 6px -2px oklch(0.25 0.04 258 / 0.1);
+  --shadow-button: inset 0 1px 0 oklch(1 0 0 / 0.14), inset 0 -1px 0 oklch(0 0 0 / 0.2);
+  --shadow-lit:    0 0 0 1px var(--color-lit-line), 0 14px 40px -14px color-mix(in oklab, var(--color-warm) 50%, transparent);
+  --shadow-rest:   0 1px 2px oklch(0.25 0.04 258 / 0.05);
 }

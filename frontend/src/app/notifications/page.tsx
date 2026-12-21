@@ -18,7 +18,7 @@ export default async function NotificationsPage() {
   return (
     <AppShell active="notifications" name={displayName} isAdmin={isAdmin}>
       <Page width="page">
-        <PageHead context="Notifications" title="What's new for you" className="mb-8" />
+        <PageHead title="Notifications" className="mb-8" />
         <NotificationsList initial={items} />
       </Page>
     </AppShell>

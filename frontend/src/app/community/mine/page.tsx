@@ -3,7 +3,7 @@ import AppShell from "@/components/app/AppShell";
 import { PageHead } from "@/components/ui/PageHead";
 import { requireApprovedUser } from "@/lib/auth/guard";
 import { myPostsPage } from "@/lib/data/posts";
-import { ButtonLink } from "@/components/ui/ButtonLink";
+import { Trail } from "@/components/ui/Trail";
 import { toMyPostView } from "../feedView";
 import MyPostsClient from "./MyPostsClient";
 import { Page } from "@/components/ui/Page";
@@ -36,18 +36,14 @@ export default async function MyPostsPage() {
       <Page width="page">
         <PageHead
           className="mb-8"
-          context="Community"
+          context={<Trail href="/community" label="Community" current="My posts" />}
           title="My posts"
-          lede={
+          infoLabel="About your posts"
+          info={
             <>
               Everything you&rsquo;ve posted that hasn&rsquo;t expired yet. Posts are deleted
               automatically seven days after publishing, and you can remove one sooner at any time.
             </>
-          }
-          actions={
-            <ButtonLink href="/community" variant="ghost" size="md">
-              All posts
-            </ButtonLink>
           }
         />
 

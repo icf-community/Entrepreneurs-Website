@@ -130,7 +130,7 @@
     padding: 3px;
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-pill);
-    background: var(--color-tint-1);
+    background: var(--color-field);
   }
   .lm-tabs--segmented.lm-tabs--fill { display: flex; }
   .lm-tabs--segmented::after { display: none; }
@@ -231,7 +231,7 @@
     background: var(--color-bg-card);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-xl);
-    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-ink) 4%, transparent);
+    box-shadow: inset 0 1px 0 var(--color-highlight);
   }
   .lm-statgrid[data-min="sm"] { --_min: 10.5rem; }
   @media (max-width: 560px) { .lm-statgrid[data-min="sm"] { --_min: 8.25rem; } }
@@ -321,7 +321,7 @@
       var(--color-bg-card);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-xl);
-    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-ink) 4%, transparent);
+    box-shadow: inset 0 1px 0 var(--color-highlight);
   }
   .lm-tablescroll[data-tall] { max-height: var(--lm-table-max); overflow-y: auto; }
   .lm-table {
@@ -396,13 +396,15 @@
     .lm-table[data-narrow="stack"] { min-width: 0; overflow-wrap: anywhere; }
     /* the header row steps aside for the eye and stays for assistive technology; every cell names itself */
     .lm-table[data-narrow="stack"] thead { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-    .lm-table[data-narrow="stack"] tbody { display: grid; gap: 12px; }
+    /* one column the width of the room: a cell that truncates (a long course) ends in its ellipsis at the card's edge instead of widening every card */
+    .lm-table[data-narrow="stack"] tbody { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+    .lm-table[data-narrow="stack"] td[data-label]:not([data-label=""], [data-primary]) > * { min-width: 0; }
     .lm-table[data-narrow="stack"] tr {
       padding: 0 18px;
       background: var(--color-bg-card);
       border: 1px solid var(--color-border);
       border-radius: var(--radius-xl);
-      box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-ink) 4%, transparent);
+      box-shadow: inset 0 1px 0 var(--color-highlight);
     }
     .lm-table[data-narrow="stack"] tr[data-selected] {
       border-color: var(--color-lit-line);
@@ -774,7 +776,7 @@
     background: var(--color-warm);
     box-shadow: 0 0 10px 1px color-mix(in oklab, var(--color-warm) 70%, transparent);
   }
-  .lm-section__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 12px 24px; }
+  .lm-section__head { display: flex; flex-wrap: wrap; align-items: last baseline; justify-content: space-between; gap: 12px 24px; }   /* the actions sit on the line of the head's last words */
   .lm-section__titles { flex: 1 1 10rem; display: grid; gap: 6px; min-width: 0; }
   .lm-section__title {
     margin: 0;
@@ -790,6 +792,8 @@
   .lm-section__title[data-level="3"] { font-size: var(--text-lead); font-weight: 400; line-height: 1.2; }
   .lm-section__desc { max-width: var(--measure-prose); margin: 0; color: var(--color-text-secondary); font-size: var(--text-small); line-height: 1.5; text-wrap: pretty; }
   .lm-section__actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  /* a quiet button is words with room for a pointer round them: at the end of the row that room hangs out, so the words end where the content does (as in the page head) */
+  .lm-section__actions > .lm-btn[data-variant="quiet"]:last-child { margin-inline-end: calc(var(--_px) * -0.6); }
 
   /* ── Forced colours (Windows high contrast) ─────────────────────────────────────────────────────────────────────
      Backgrounds and shadows are not painted there, and every text colour becomes one, so what carries a chosen state here (a rule's fill, a wash, a

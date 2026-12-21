@@ -157,7 +157,9 @@ test.describe("intro sentences behind an info tip", () => {
 
   for (const [path, label, words] of [
     ["/my-activity", "How this list works", /We take your word for it/],
-    ["/my-submissions", "Editing and deleting", /./],
+    ["/my-submissions", "About your submissions", /cannot be undone/],
+    ["/community", "About the feed", /deleted automatically after seven days/],
+    ["/connections", "What a connection is", /mutual agreement to share email addresses/],
   ] as const) {
     test(`${path}: "${label}" keeps its words in the page and opens from the keyboard`, async ({ page }) => {
       await page.goto(path);

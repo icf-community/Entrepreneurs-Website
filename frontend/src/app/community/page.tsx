@@ -40,9 +40,9 @@ export default async function CommunityPage() {
         <ComposerProvider>
           <PageHead
             className="mb-8"
-            context="Community"
             title={<>What&rsquo;s happening</>}
-            lede={
+            infoLabel="About the feed"
+            info={
               <>
                 Share what you&rsquo;re building, ask for help, or point people at something worth
                 seeing. Posts are visible to approved members only and are deleted automatically

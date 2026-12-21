@@ -6,8 +6,8 @@
 
 html {
   scroll-behavior: smooth;
-  /* The app is dark-only. Telling the UA so fixes the chrome it renders for us: scrollbars, <select> option lists, date pickers and
-     autofill backgrounds, which otherwise paint light-on-light. */
+  /* The night is the default sky, and the day (tokens.css, data-theme="light") says `light`. Telling the UA which fixes the chrome it renders
+     for us: scrollbars, <select> option lists, date pickers and autofill backgrounds, which otherwise paint light-on-light or dark-on-dark. */
   color-scheme: dark;
   background-color: var(--color-bg-primary);
   /* The global size lever. 125 % makes the browser's 16 px root 20 px, so every rem in the app grows by a quarter; the app sets its type with
@@ -61,7 +61,7 @@ button, a, [role="button"], summary {
 main:focus-visible { outline: none; }
 
 /* ── Browser surfaces: the parts of the page nobody drew still belong to the design ─────────────────────────── */
-::selection { background: var(--color-warm); color: var(--color-void); }
+::selection { background: var(--color-selection); color: var(--color-on-selection); }
 input, textarea, select { caret-color: var(--color-sun); accent-color: var(--color-warm); }
 
 ::-webkit-scrollbar       { width: 10px; height: 10px; }
@@ -71,7 +71,7 @@ input, textarea, select { caret-color: var(--color-sun); accent-color: var(--col
 * { scrollbar-color: var(--color-border) var(--color-bg-primary); }
 
 /* Native form controls that take the UA's colour (date pickers, number steppers) read as part of the night. */
-input[type="date"]::-webkit-calendar-picker-indicator, input[type="time"]::-webkit-calendar-picker-indicator { filter: invert(0.85); }
+:root:not([data-theme="light"]) :is(input[type="date"], input[type="time"])::-webkit-calendar-picker-indicator { filter: invert(0.85); }
 
 /* The logo is one flat currentColor, set to star white by its call sites. A forced palette leaves an SVG's own colour alone, so on a light
    Canvas the mark vanished; there it takes the system's text colour. */

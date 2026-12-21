@@ -2,5 +2,5 @@ import { FilteredListLoadingSkeleton } from "@/components/FilteredListLoadingSke
 
 // See events/loading.tsx for why this exists and renders the shell.
 export default function Loading() {
-  return <FilteredListLoadingSkeleton active="opportunities" body="rows" />;
+  return <FilteredListLoadingSkeleton active="opportunities" body="rows" lede />;
 }

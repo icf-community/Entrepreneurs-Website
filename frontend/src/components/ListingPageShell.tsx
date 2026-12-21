@@ -7,7 +7,7 @@ import { Icon } from "@/design-system/icons/Icon";
 import { Page } from "@/components/ui/Page";
 
 // The chrome shared by /opportunities, /events and /vcs: nav, main
-// landmark, the masthead (section name + heading + count), and the
+// landmark, the masthead (heading + count), and the
 // "post one" CTA.
 // It was written out three times, and had already drifted — /vcs used a
 // different heading wrapper from the other two.
@@ -16,13 +16,13 @@ import { Page } from "@/components/ui/Page";
 // /my-bookmarks look similar but differ in ways that would turn this into
 // a component with a prop per page.
 //
-// The masthead is PageHead: the section's name is its context line, the
-// heading is the page's one h1, the count is the lede and the CTA is the page's
-// one lit action. The column and the side margin are the system's (--gutter,
+// The masthead is PageHead: the heading is the page's one h1 (the rail already
+// names the section, so there is no context line), the count is the lede and the
+// CTA is the page's one lit action. The column and the side margin are the system's (--gutter,
 // --content-max); FilteredListLoadingSkeleton draws the same ones.
 export default function ListingPageShell({
   active, isAdmin, name, justSubmitted, submittedKind,
-  eyebrow, title, summary, cta, actions, children,
+  title, summary, cta, actions, children,
 }: {
   active: "opportunities" | "events" | "vcs";
   isAdmin: boolean;
@@ -31,16 +31,15 @@ export default function ListingPageShell({
   justSubmitted: boolean;
   /** Noun for the post-submission banner, e.g. "opportunity". */
   submittedKind: string;
-  eyebrow: string;
   title: string;
-  /** One line under the heading, usually the item count. May be a suspended
+  /** One line under the heading: the item count, where the page's filter row does not already give it. May be a suspended
    *  node when the count depends on the data being streamed in. PageHead sets a
    *  node that is not a plain string in a div, not a p: while the count streams
    *  in it is a block skeleton, and a div inside a p is re-parented by the
    *  browser. React then finds different HTML from the server's, throws
    *  hydration error #418 and re-renders the whole page on the client
    *  (D1: LCP 0.9 s → 3.7 s on a mid-range phone). */
-  summary: ReactNode;
+  summary?: ReactNode;
   /** A trailing "→" in the label is drawn as an icon; the character stays as
    *  visually hidden text, so the link's accessible name is unchanged.
    *  `ghost` steps the button down from the lit cream one, for a page that has
@@ -60,7 +59,6 @@ export default function ListingPageShell({
         {justSubmitted && <SubmittedBanner kind={submittedKind} />}
         <PageHead
           className="mb-8"
-          context={eyebrow}
           title={title}
           lede={summary}
           actions={

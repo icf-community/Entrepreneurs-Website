@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 // ════════════════════════════════════════════════════════════════════
 // Lumen's colour contract, computed from tokens.css itself.
@@ -12,11 +12,19 @@ import { describe, expect, it } from "vitest";
 //   - the edge of anything you can press (border-strong) and the focus ring ≥ 3:1
 //   - no purple anywhere (OKLCH hue 285–345° at chroma ≥ 0.03): the brand's rule
 // Change a token and this says whether the change is allowed.
+//
+// Two skies: the night (the default) and the day (the `:root[data-theme="light"]`
+// block, laid over the night as the browser lays it). Every rule below holds
+// in both, so a change to either is checked against the same contract.
 // ════════════════════════════════════════════════════════════════════
 
 const css = readFileSync(join(__dirname, "tokens.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-const VARS = new Map<string, string>();
-for (const m of css.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/gi)) VARS.set(m[1], m[2].trim().replace(/\s+/g, " "));
+const DAY_BLOCK = /:root\[data-theme="light"\]\s*\{([\s\S]*?)\n\}/;
+const declarations = (text: string) => [...text.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/gi)].map((m) => [m[1], m[2].trim().replace(/\s+/g, " ")] as const);
+const NIGHT = new Map<string, string>(declarations(css.replace(DAY_BLOCK, "")));
+const DAY = new Map<string, string>([...NIGHT, ...declarations(css.match(DAY_BLOCK)?.[1] ?? "")]);
+const SKIES = [["night", NIGHT], ["day", DAY]] as const;
+let VARS = NIGHT;
 
 type Lab = { L: number; a: number; b: number; alpha: number };
 
@@ -127,101 +135,124 @@ describe("the palette is evaluated the way a browser evaluates it", () => {
   });
 
   it("every colour mix in the tokens is in oklab (a mix in oklch loses the hue of a low-chroma colour and paints it red)", () => {
-    for (const [name, value] of VARS) {
-      for (const m of value.matchAll(/color-mix\(\s*in\s+(\w+)/g)) expect(m[1], name).toBe("oklab");
-      if (name.startsWith("--color-")) expect(() => evalColor(value), name).not.toThrow();
+    for (const [, vars] of SKIES) {
+      VARS = vars;
+      for (const [name, value] of VARS) {
+        for (const m of value.matchAll(/color-mix\(\s*in\s+(\w+)/g)) expect(m[1], name).toBe("oklab");
+        if (name.startsWith("--color-")) expect(() => evalColor(value), name).not.toThrow();
+      }
     }
+    VARS = NIGHT;
   });
 });
 
-describe("text reads (WCAG 1.4.3, 4.5:1)", () => {
-  for (const role of ["text-primary", "text-secondary", "text-muted"]) {
-    for (const surface of SURFACES) {
-      for (const tint of TINTS) {
-        it(`${role} on ${surface}${tint ? ` + ${tint}` : ""}`, () => {
-          const bg = surfaceRgb(surface, tint);
+for (const [sky, vars] of SKIES) {
+describe(`${sky}`, () => {
+  beforeAll(() => { VARS = vars; });
+  afterAll(() => { VARS = NIGHT; });
+  describe("text reads (WCAG 1.4.3, 4.5:1)", () => {
+    for (const role of ["text-primary", "text-secondary", "text-muted"]) {
+      for (const surface of SURFACES) {
+        for (const tint of TINTS) {
+          it(`${role} on ${surface}${tint ? ` + ${tint}` : ""}`, () => {
+            const bg = surfaceRgb(surface, tint);
+            expect(ratio(textRgb(role, bg), bg)).toBeGreaterThanOrEqual(4.5);
+          });
+        }
+      }
+    }
+
+    // the lit words: a link, a chosen thing, a badge, a status. Each on the surfaces it is ever set on.
+    for (const role of ["accent", "accent-light", "accent-dim", "lit", "danger", "success", "info"]) {
+      for (const surface of ["bg-primary", "bg-secondary", "bg-card", "bg-card-hover", "bg-raised"] as const) {
+        it(`${role} on ${surface}`, () => {
+          const bg = surfaceRgb(surface);
           expect(ratio(textRgb(role, bg), bg)).toBeGreaterThanOrEqual(4.5);
         });
       }
     }
-  }
 
-  // the lit words: a link, a chosen thing, a badge, a status. Each on the surfaces it is ever set on.
-  for (const role of ["accent", "accent-light", "accent-dim", "lit", "danger", "success", "info"]) {
-    for (const surface of ["bg-primary", "bg-secondary", "bg-card", "bg-card-hover", "bg-raised"] as const) {
-      it(`${role} on ${surface}`, () => {
+    // the three lights a photo-less face is drawn in (avatarHue.ts): the initials are text, on a ring filled with 12 % of the same light (data.css)
+    for (const role of ["person-warm", "person-sun", "person-cool"]) {
+      for (const surface of SURFACES) {
+        it(`${role} (initials) on ${surface}, plain and on its own fill`, () => {
+          const plain = surfaceRgb(surface);
+          expect(ratio(textRgb(role, plain), plain)).toBeGreaterThanOrEqual(4.5);
+          const fill = over({ ...token(role), alpha: 0.12 }, over(token("tint-2"), plain));
+          expect(ratio(textRgb(role, fill), fill)).toBeGreaterThanOrEqual(4.5);
+        });
+      }
+    }
+
+    it.each([
+      ["accent-light", "lit-muted"],
+      ["lit", "lit-muted"],
+      ["danger", "danger-muted"],
+      ["success", "success-muted"],
+      ["accent-light", "accent-muted"],
+    ])("%s on its own wash (%s) over a panel", (role, wash) => {
+      const bg = over(token(wash), surfaceRgb("bg-card"));
+      expect(ratio(textRgb(role, bg), bg)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("a danger button's words in a danger panel (Settings → Delete account: components.css), at rest and hovered", () => {
+      const panel = toSrgb(evalColor("color-mix(in oklab, var(--color-danger) 6%, var(--color-bg-card))"));
+      const rest = over(token("danger-muted"), panel);
+      const hovered = over(evalColor("color-mix(in oklab, var(--color-danger) 22%, transparent)"), panel);
+      expect(ratio(textRgb("danger", rest), rest)).toBeGreaterThanOrEqual(4.5);
+      expect(ratio(textRgb("danger", hovered), hovered)).toBeGreaterThanOrEqual(4.5);
+    });
+
+    it("the primary button: its words on the one action, at AAA (7:1), at rest and hovered", () => {
+      const sun = toSrgb(token("accent"));
+      const hovered = toSrgb(token("accent-hover"));
+      expect(ratio(toSrgb(token("on-accent")), sun)).toBeGreaterThanOrEqual(7);
+      expect(ratio(toSrgb(token("on-accent")), hovered)).toBeGreaterThanOrEqual(7);
+    });
+
+    it("selected text reads on its highlight", () => {
+      const bg = over(token("selection"), surfaceRgb("bg-primary"));
+      expect(ratio(textRgb("on-selection", bg), bg)).toBeGreaterThanOrEqual(4.5);
+    });
+  });
+
+  describe("controls and focus are seen (WCAG 1.4.11, 3:1)", () => {
+    for (const surface of ["bg-primary", "bg-secondary", "bg-card", "bg-raised"] as const) {
+      it(`border-strong on ${surface}`, () => {
         const bg = surfaceRgb(surface);
-        expect(ratio(textRgb(role, bg), bg)).toBeGreaterThanOrEqual(4.5);
+        expect(ratio(toSrgb(token("border-strong")), bg)).toBeGreaterThanOrEqual(3);
+      });
+      it(`a pointed-at control's edge (edge-hover) on ${surface}`, () => {
+        const bg = surfaceRgb(surface);
+        expect(ratio(toSrgb(token("edge-hover")), bg)).toBeGreaterThanOrEqual(3);
+      });
+      it(`a chosen control's edge (edge-lit, translucent) on ${surface}`, () => {
+        const bg = surfaceRgb(surface);
+        expect(ratio(over(token("edge-lit"), bg), bg)).toBeGreaterThanOrEqual(3);
+      });
+      it(`the focus ring on ${surface}`, () => {
+        const bg = surfaceRgb(surface);
+        expect(ratio(toSrgb(token("focus")), bg)).toBeGreaterThanOrEqual(3);
       });
     }
-  }
-
-  // the three lights a photo-less face is drawn in (avatarHue.ts): the initials are text, on a ring filled with 12 % of the same light (data.css)
-  for (const role of ["person-warm", "person-sun", "person-cool"]) {
-    for (const surface of SURFACES) {
-      it(`${role} (initials) on ${surface}, plain and on its own fill`, () => {
-        const plain = surfaceRgb(surface);
-        expect(ratio(textRgb(role, plain), plain)).toBeGreaterThanOrEqual(4.5);
-        const fill = over({ ...token(role), alpha: 0.12 }, over(token("tint-2"), plain));
-        expect(ratio(textRgb(role, fill), fill)).toBeGreaterThanOrEqual(4.5);
-      });
-    }
-  }
-
-  it.each([
-    ["accent-light", "lit-muted"],
-    ["lit", "lit-muted"],
-    ["danger", "danger-muted"],
-    ["success", "success-muted"],
-    ["accent-light", "accent-muted"],
-  ])("%s on its own wash (%s) over a panel", (role, wash) => {
-    const bg = over(token(wash), surfaceRgb("bg-card"));
-    expect(ratio(textRgb(role, bg), bg)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("the primary button: the night on cream, at AAA (7:1), at rest and hovered", () => {
-    const sun = toSrgb(token("sun"));
-    const hovered = toSrgb(evalColor("color-mix(in oklab, var(--color-sun) 70%, var(--color-star))"));
-    expect(ratio(toSrgb(token("void")), sun)).toBeGreaterThanOrEqual(7);
-    expect(ratio(toSrgb(token("void")), hovered)).toBeGreaterThanOrEqual(7);
+  describe("no purple (the brand's rule: OKLCH hue 285–345° at chroma ≥ 0.03)", () => {
+    it("no colour token is purple", () => {
+      const offenders: string[] = [];
+      for (const [name, value] of VARS) {
+        if (!name.startsWith("--color-")) continue;
+        const c = evalColor(value);
+        if (c.alpha === 0) continue;
+        const chroma = Math.hypot(c.a, c.b);
+        const hue = ((Math.atan2(c.b, c.a) * 180) / Math.PI + 360) % 360;
+        if (chroma >= 0.03 && hue >= 285 && hue <= 345) offenders.push(`${name}: hue ${hue.toFixed(0)}, chroma ${chroma.toFixed(3)}`);
+      }
+      expect(offenders).toEqual([]);
+    });
   });
 });
-
-describe("controls and focus are seen (WCAG 1.4.11, 3:1)", () => {
-  for (const surface of ["bg-primary", "bg-secondary", "bg-card", "bg-raised"] as const) {
-    it(`border-strong on ${surface}`, () => {
-      const bg = surfaceRgb(surface);
-      expect(ratio(toSrgb(token("border-strong")), bg)).toBeGreaterThanOrEqual(3);
-    });
-    it(`a pointed-at control's edge (edge-hover) on ${surface}`, () => {
-      const bg = surfaceRgb(surface);
-      expect(ratio(toSrgb(token("edge-hover")), bg)).toBeGreaterThanOrEqual(3);
-    });
-    it(`a chosen control's edge (edge-lit, translucent) on ${surface}`, () => {
-      const bg = surfaceRgb(surface);
-      expect(ratio(over(token("edge-lit"), bg), bg)).toBeGreaterThanOrEqual(3);
-    });
-    it(`the focus ring on ${surface}`, () => {
-      const bg = surfaceRgb(surface);
-      expect(ratio(toSrgb(token("focus")), bg)).toBeGreaterThanOrEqual(3);
-    });
-  }
-});
-
-describe("no purple (the brand's rule: OKLCH hue 285–345° at chroma ≥ 0.03)", () => {
-  it("no colour token is purple", () => {
-    const offenders: string[] = [];
-    for (const [name, value] of VARS) {
-      if (!name.startsWith("--color-")) continue;
-      const c = evalColor(value);
-      if (c.alpha === 0) continue;
-      const chroma = Math.hypot(c.a, c.b);
-      const hue = ((Math.atan2(c.b, c.a) * 180) / Math.PI + 360) % 360;
-      if (chroma >= 0.03 && hue >= 285 && hue <= 345) offenders.push(`${name}: hue ${hue.toFixed(0)}, chroma ${chroma.toFixed(3)}`);
-    }
-    expect(offenders).toEqual([]);
-  });
-});
+}
 
 describe("DESIGN.md states the colours tokens.css has", () => {
   // DESIGN.md's frontmatter is the portable statement of the system; it must not drift from the one place the values live.

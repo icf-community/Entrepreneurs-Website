@@ -30,7 +30,6 @@ export default async function AdminPage() {
   return (
     <Page as="main">
       <PageHead
-        context="Admin"
         title="Foundry control panel"
         lede={
           totalPending > 0 ? (

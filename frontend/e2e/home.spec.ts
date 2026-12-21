@@ -104,7 +104,7 @@ test.describe("home", () => {
     }
 
     // Either real cards or the empty state — never nothing.
-    const events = page.locator("section", { hasText: "Foundry gatherings" });
+    const events = page.locator("section", { has: page.getByRole("heading", { name: "Events", exact: true }) });
     await expect(events.locator("li, p").first()).toBeVisible();
   });
 

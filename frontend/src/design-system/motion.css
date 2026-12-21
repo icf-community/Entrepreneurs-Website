@@ -133,6 +133,15 @@ dialog[open]::backdrop { animation: backdrop-in var(--duration-base) ease both; 
   }
 }
 
+/* ── The sky changes ─────────────────────────────────────────────────────────────────────────────────────────────
+   Switching between the night and the day (lib/theme.ts): the new sky opens out of the switch as a circle of light while the old one holds still
+   beneath it (the script animates the circle; these rules only stop the browser's own cross-fade). While it happens nothing eases its own colour
+   over, so every surface changes at once instead of each at its own speed. */
+:root[data-theme-switching]::view-transition-old(root),
+:root[data-theme-switching]::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* (the switch's own drawings still turn over: they are the one thing meant to move) */
+:root[data-theme-switching] :not(.lm-theme__sun, .lm-theme__moon), :root[data-theme-switching] *::before, :root[data-theme-switching] *::after { transition: none !important; }
+
 /* ── Reduced motion ──────────────────────────────────────────────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

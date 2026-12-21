@@ -58,8 +58,8 @@ export default async function CommunityPage({
   return (
     <AppShell active="members" name={displayName} isAdmin={isAdmin}>
       <Page>
-        {/* The eyebrow label became the masthead's context line; the title and its rule are PageHead's. */}
-        <PageHead context="Members" title="The Foundry directory" className="mb-8" />
+        {/* The rail says where you are, so the head is the title alone. */}
+        <PageHead title="The Foundry directory" className="mb-8" />
         <Suspense
           fallback={
             <>

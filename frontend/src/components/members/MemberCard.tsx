@@ -15,7 +15,7 @@ const MAX_LOOKING_FOR = 3;
 //
 // Shared rather than three bespoke cards: a person in a ring, then who they are.
 // `dense` is the only real difference: a tile (the ring above the name, centred)
-// so five can sit in a row, without the bio, the hobbies or "Looking for".
+// so five can sit in a row, without the bio or "Looking for".
 //
 // S8 gap 21: the primary action is a real <button>, stretched over the
 // whole card with `absolute inset-0`, rather than a div with role="button"
@@ -52,7 +52,8 @@ export function MemberCard({
       />
 
       {dense ? (
-        <div className="pointer-events-none relative z-[1] grid grid-cols-1 justify-items-center gap-3 px-3 pb-5 pt-6 text-center">
+        // a committee title sits at the foot of the tile, so titles line up along a row whatever the course's length
+        <div className={`pointer-events-none relative z-[1] grid grid-cols-1 justify-items-center gap-3 px-3 pb-5 pt-6 text-center ${m.committeeRole ? "h-full grid-rows-[auto_1fr_auto]" : ""}`}>
           <MemberPhoto member={m} size="xl" />
           <div className="w-full min-w-0">
             <p className="truncate font-display text-lead text-text-primary">{name}</p>
@@ -72,21 +73,17 @@ export function MemberCard({
             </div>
           </div>
 
+          {/* what they do outside of that is in the profile the card opens (MemberDialog): a card is who they are and what they are building */}
           {m.bioPreview && (
             <p className="line-clamp-2 break-words text-body text-text-secondary">{m.bioPreview}</p>
-          )}
-
-          {m.hobbiesPreview && (
-            <p className="line-clamp-1 break-all text-small text-text-muted">
-              <span className="label-wide text-text-muted">Outside of that:</span> {m.hobbiesPreview}
-            </p>
           )}
         </div>
       )}
 
       {!dense && m.lookingFor.length > 0 && (
+        // the label has a line of its own, so a long role never pushes it about (it sat beside a short one and above a long one)
         <div className="relative z-10 flex flex-wrap items-center gap-x-2 px-5 pb-3 text-small text-text-muted">
-          <span>Looking for</span>
+          <span className="w-full">Looking for</span>
           {m.lookingFor.slice(0, MAX_LOOKING_FOR).map((lf) => (
             // The pill is small to look at and 40 px to hit: the link carries the padding.
             <Link key={lf.id} href={`/opportunities/${lf.id}`} className="group/role inline-flex min-w-0 max-w-full items-center py-2 no-underline">

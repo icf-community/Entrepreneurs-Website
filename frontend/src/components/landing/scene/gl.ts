@@ -1,14 +1,15 @@
 // The WebGL painter (Lumen: Orbit's, lit in Aperture's colours: amber core behind the mark, amber halos, cream on a lit glyph).
 // One canvas, one renderer, a handful of draw calls. It owns no story logic: the director hands it a frame (camera pose, per-group alpha and
-// highlight, body list) and it draws exactly that. Colours are read from the CSS tokens. Everything it creates is released by `dispose()`.
+// highlight, body list) and it draws exactly that. Colours are read from the CSS tokens, and read again when the page's theme changes (`setSky`). Everything it
+// creates is released by `dispose()`.
 import {
-  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, LineBasicMaterial, LineLoop, Points, Quaternion, SRGBColorSpace, Scene, ShaderMaterial,
-  Sprite, SpriteMaterial, Vector2, Vector3, Vector4, WebGLRenderer, type Material, type Texture,
+  AdditiveBlending, BufferAttribute, BufferGeometry, CanvasTexture, Color, LineBasicMaterial, LineLoop, NoColorSpace, NormalBlending, Points, Quaternion, SRGBColorSpace,
+  Scene, ShaderMaterial, Sprite, SpriteMaterial, Vector2, Vector3, Vector4, WebGLRenderer, type Material, type Texture,
 } from "three";
 import { MARK } from "@/design-system/logo/logo-data";
 import { Cam } from "./cam";
 import type { GlyphArt } from "./glyph-art";
-import { CORE_PEAK, CORE_SPAN, cssColor, rawColor, srgb } from "./palette";
+import { CORE_PEAK, CORE_SPAN, readSky, srgb } from "./palette";
 import { ORBITS, SEVENTH, COMM, SAT, DIAL, TAU, orbitQuat, seventhQuat, type Cloud, type World } from "./world";
 import type { Frame } from "./types";
 
@@ -70,8 +71,7 @@ const FRAG = /* glsl */ `
   }`;
 
 /** The roundel's own ground: the void colour, solid out to 1.02 mark radii, fading to nothing at 1.5 (the same band the dust is masked in). */
-function groundCanvas(color: Color): HTMLCanvasElement {
-  const cv = document.createElement("canvas");
+function paintGround(cv: HTMLCanvasElement, color: Color): HTMLCanvasElement {
   cv.width = cv.height = 256;
   const g = cv.getContext("2d") as CanvasRenderingContext2D;
   const grd = g.createRadialGradient(128, 128, 0, 128, 128, 128);
@@ -138,6 +138,8 @@ function coreCanvas(): HTMLCanvasElement {
 
 export interface GL {
   render(F: Frame, w: number, h: number, dprMax: number): void;
+  /** The page's theme changed: read the colours again and repaint in place (nothing is rebuilt, so nothing replays). */
+  setSky(): void;
   cam: Cam;
   dispose(): void;
 }
@@ -173,12 +175,14 @@ export async function createGL(canvas: HTMLCanvasElement, world: World, glyphNam
   };
   const scene = new Scene();
   const cam = new Cam();
-  const cool = cssColor(scope, "--cool");
-  const warm = cssColor(scope, "--warm");
-  const sun = cssColor(scope, "--sun");
-  const white = cssColor(scope, "--star");
-  const warmRaw = rawColor(scope, "--warm");
-  renderer.setClearColor(cssColor(scope, "--void"), 1);
+  let P = readSky(scope);
+  /** what paints a colour: run once now, and again by setSky() */
+  const recolor: (() => void)[] = [];
+  const paint = (fn: () => void): void => {
+    fn();
+    recolor.push(fn);
+  };
+  paint(() => renderer.setClearColor(P.void_, 1));
 
   // uniforms every points material shares
   const shared = {
@@ -188,10 +192,10 @@ export async function createGL(canvas: HTMLCanvasElement, world: World, glyphNam
     uCopy: { value: Array.from({ length: N_RECTS }, () => new Vector4(-999, -999, -999, -999)) },
     uCopyK: { value: new Array<number>(N_RECTS).fill(0) },
   };
-  const makeMat = (kind: number, col: Color): ShaderMaterial => {
+  const makeMat = (kind: number): ShaderMaterial => {
     const m = new ShaderMaterial({
       transparent: true, depthWrite: false, depthTest: false, vertexShader: VERT, fragmentShader: FRAG,
-      uniforms: { ...shared, uKind: { value: kind }, uBuild: { value: 1 }, uAlpha: { value: 1 }, uHiAmt: { value: 0 }, uFlow: { value: 0 }, uCol: { value: col.clone() }, uHi: { value: warmRaw.clone() } },
+      uniforms: { ...shared, uKind: { value: kind }, uBuild: { value: 1 }, uAlpha: { value: 1 }, uHiAmt: { value: 0 }, uFlow: { value: 0 }, uCol: { value: new Color() }, uHi: { value: new Color() } },
     });
     mats.push(m);
     return m;
@@ -206,22 +210,30 @@ export async function createGL(canvas: HTMLCanvasElement, world: World, glyphNam
     geoms.push(g);
     return g;
   };
-  const points = (c: Cloud, kind: number, col: Color, order: number): Pts => {
-    const p = new Points(geo(c), makeMat(kind, col));
+  /** `col` is the group's colour, from the sky; a lit group turns to the sky's `hi` */
+  const points = (c: Cloud, kind: number, col: () => Color, order: number): Pts => {
+    const p = new Points(geo(c), makeMat(kind));
+    const u = p.material.uniforms;
+    paint(() => {
+      u.uCol.value.copy(col());
+      u.uHi.value.copy(P.hi);
+    });
     p.frustumCulled = false;
     p.renderOrder = order;
     scene.add(p);
     return p;
   };
 
-  const sky = points(world.sky, 2, cool.clone().lerp(white, 0.45), 0);
-  const orbits = world.orbits.map((c) => points(c, 1, cool, 1));
-  const seventh = points(world.seventh, 1, cool, 1);
-  const comm = points(world.comm, 1, cool.clone().lerp(warmRaw, 0.35), 1);
-  const sat = points(world.sat, 1, cool.clone().lerp(warmRaw, 0.18), 1);
-  const dial = points(world.dial, 1, cool.clone().lerp(white, 0.2), 1);
-  const gates = world.gates.map((c) => points(c, 1, cool.clone().lerp(white, 0.3), 1));
-  const mark = points(world.mark, 0, white, 3);
+  const toStar = (k: number) => (): Color => P.cool.clone().lerp(P.star, k);
+  const toHi = (k: number) => (): Color => P.cool.clone().lerp(P.hi, k);
+  const sky = points(world.sky, 2, toStar(0.45), 0);
+  const orbits = world.orbits.map((c) => points(c, 1, () => P.cool, 1));
+  const seventh = points(world.seventh, 1, () => P.cool, 1);
+  const comm = points(world.comm, 1, toHi(0.35), 1);
+  const sat = points(world.sat, 1, toHi(0.18), 1);
+  const dial = points(world.dial, 1, toStar(0.2), 1);
+  const gates = world.gates.map((c) => points(c, 1, toStar(0.3), 1));
+  const mark = points(world.mark, 0, () => P.star, 3);
   mark.material.uniforms.uKind.value = 0;
 
   // faint guide lines so a body's path reads even where the dust is sparse
@@ -232,9 +244,9 @@ export async function createGL(canvas: HTMLCanvasElement, world: World, glyphNam
     geoms.push(g);
     return g;
   };
-  const guide = cool.clone().multiplyScalar(0.9); // the cool token, a shade darker (poster.ts draws the same hairlines in the same colour)
   const lineMat = (): LineBasicMaterial => {
-    const m = new LineBasicMaterial({ color: guide, transparent: true, opacity: 0.1, depthWrite: false, depthTest: false });
+    const m = new LineBasicMaterial({ transparent: true, opacity: 0.1, depthWrite: false, depthTest: false });
+    paint(() => m.color.copy(P.cool).multiplyScalar(0.9)); // the cool token, a shade darker (poster.ts draws the same hairlines in the same colour)
     mats.push(m);
     return m;
   };
@@ -247,15 +259,33 @@ export async function createGL(canvas: HTMLCanvasElement, world: World, glyphNam
   };
   // nothing is drawn over or through the roundel: the hairlines (which the dust mask cannot reach) stop at its ground. The rocket breaks out of the ring, so the ground is
   // the circle that holds the whole mark (MARK.rho radii, centred MARK.c radii above the ring's centre along the camera's up), not the ring's own circle.
-  const groundMat = new SpriteMaterial({ map: tex(groundCanvas(cssColor(scope, "--void"))), transparent: true, depthTest: false, depthWrite: false });
+  const groundCv = document.createElement("canvas");
+  const groundTex = tex(groundCv);
+  paint(() => {
+    paintGround(groundCv, P.void_);
+    groundTex.needsUpdate = true;
+  });
+  const groundMat = new SpriteMaterial({ map: groundTex, transparent: true, depthTest: false, depthWrite: false });
   mats.push(groundMat);
   const ground = new Sprite(groundMat);
   ground.renderOrder = 1.5;
   ground.scale.setScalar(3 * MARK.rho);
   scene.add(ground);
   const UP = new Vector3();
-  // the warm core: Aperture's amber, lit from inside the ring. Added light only (never darkens), under the mark's stars and over the ground.
-  const coreMat = new SpriteMaterial({ map: tex(coreCanvas()), color: warm, transparent: true, blending: AdditiveBlending, depthTest: false, depthWrite: false });
+  // the warm core: Aperture's amber, lit from inside the ring, under the mark's stars and over the ground. By night it is added light only (never darkens). By day
+  // added light would vanish on the paper, so the same ramp is the amber's coverage instead (alphaMap reads it as plain numbers, as the poster's gradient does).
+  const coreCv = coreCanvas();
+  const coreLight = tex(coreCv);
+  const coreInk = tex(coreCv);
+  coreInk.colorSpace = NoColorSpace;
+  const coreMat = new SpriteMaterial({ transparent: true, depthTest: false, depthWrite: false });
+  paint(() => {
+    coreMat.color.copy(P.warm);
+    coreMat.map = P.day ? null : coreLight;
+    coreMat.alphaMap = P.day ? coreInk : null;
+    coreMat.blending = P.day ? NormalBlending : AdditiveBlending;
+    coreMat.needsUpdate = true;
+  });
   mats.push(coreMat);
   const core = new Sprite(coreMat);
   core.renderOrder = 1.6;
@@ -270,7 +300,7 @@ export async function createGL(canvas: HTMLCanvasElement, world: World, glyphNam
   // the dynamic dust (comet tails, the visitor's spiral): positions are rewritten every frame by the director
   const TRAIL_MAX = 480;
   const trailC: Cloud = { n: TRAIL_MAX, pos: new Float32Array(TRAIL_MAX * 3), start: new Float32Array(TRAIL_MAX * 3), size: new Float32Array(TRAIL_MAX).fill(2.4), phase: new Float32Array(TRAIL_MAX).map((_, i) => (i * 0.618) % 1), delay: new Float32Array(TRAIL_MAX) };
-  const trail = points(trailC, 1, cool.clone().lerp(white, 0.5), 2);
+  const trail = points(trailC, 1, toStar(0.5), 2);
   trail.material.uniforms.uKind.value = 3; // dust shading without the ring-flow rotation
   trail.geometry.setDrawRange(0, 0);
 
@@ -304,7 +334,7 @@ export async function createGL(canvas: HTMLCanvasElement, world: World, glyphNam
     const m = new SpriteMaterial({ map: glyphTex[glyph], transparent: true, depthTest: false, depthWrite: false, color: 0xffffff });
     const s = new Sprite(m);
     s.renderOrder = 12;
-    const hm = new SpriteMaterial({ map: halo, transparent: true, depthTest: false, depthWrite: false, blending: AdditiveBlending, color: 0xffffff });
+    const hm = new SpriteMaterial({ map: halo, transparent: true, depthTest: false, depthWrite: false, blending: P.day ? NormalBlending : AdditiveBlending, color: 0xffffff });
     const h = new Sprite(hm);
     h.renderOrder = 11;
     mats.push(m, hm);
@@ -433,10 +463,10 @@ export async function createGL(canvas: HTMLCanvasElement, world: World, glyphNam
       o.h.position.set(b.x, b.y, b.z);
       o.s.scale.setScalar(b.size);
       o.h.scale.setScalar(b.size * (b.haloK ?? 3));
-      tmpC.copy(white).lerp(sun, b.hi);
+      tmpC.copy(P.star).lerp(P.lit, b.hi);
       o.s.material.color.copy(tmpC);
       o.s.material.opacity = b.a;
-      tmpC.copy(cool).lerp(warm, b.hi);
+      tmpC.copy(P.day ? P.void_ : P.cool).lerp(P.warm, b.hi); // by night a cool glow, by day the paper cleared round the glyph; amber when it is lit
       o.h.material.color.copy(tmpC);
       o.h.material.opacity = b.halo * b.a;
       o.s.renderOrder = 12 + (b.order ?? 0);
@@ -451,5 +481,15 @@ export async function createGL(canvas: HTMLCanvasElement, world: World, glyphNam
     renderer.render(scene, cam.camera);
   }
 
-  return { render, cam, dispose };
+  function setSky(): void {
+    if (disposed) return;
+    P = readSky(scope);
+    for (const fn of recolor) fn();
+    for (const { h } of bodies.values()) {
+      h.material.blending = P.day ? NormalBlending : AdditiveBlending;
+      h.material.needsUpdate = true;
+    }
+  }
+
+  return { render, setSky, cam, dispose };
 }

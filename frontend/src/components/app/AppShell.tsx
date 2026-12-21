@@ -6,6 +6,7 @@ import Sidebar, { type NavKey } from "./Sidebar";
 import { SiteBanner } from "@/components/SiteBanner";
 import { Icon } from "@/design-system/icons/Icon";
 import { Roundel } from "@/design-system/logo/Roundel";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 // ════════════════════════════════════════════════════════════════════
 // Foundry · App shell (Lumen)
@@ -107,6 +108,7 @@ export default function AppShell({
           <Link href="/home" className="lm-appbar__brand">
             <Roundel size={45} label="Imperial Entrepreneurs" />
           </Link>
+          <ThemeToggle className="lm-appbar__end" />
         </header>
 
         <SiteBanner />

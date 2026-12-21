@@ -38,6 +38,10 @@ Three.js is imported by name (tree-shaken). The renderer chunk loads only in liv
 - **No JavaScript**, and the server's page before the scene starts: no `data-mode`, the live layout with its gaps compacted (`--k`), every word readable, the picker laid out open, the rail's ticks placed by CSS,
   Sign in visible. If the scene never starts (a failed chunk) Sign in and the ticks still arrive after five seconds (`lumen-arrive`).
 
+## The day sky
+
+The page wears whichever sky the visitor's device or choice gives it (the switch is the first thing in the bar's end, `Nav.tsx`), and the server's page is the same for both: the theme is set on `<html>` by the root layout's script, never read on the server, so `/` stays static. The scene takes its colours from the tokens at runtime (`readSky()` in `scene/palette.ts`: by day `colorScheme` is `light`) and repaints in place when `data-theme` changes (a `MutationObserver` in `engine.ts`): `gl.setSky()` re-reads the palette and recolours every material, `poster.setSky()` repaints the static posters. By day the scene is a star chart on paper: bodies and dust are ink, the core and halos lay their light on with normal blending (additive light vanishes on paper), and a lit word or ring is `--lit` (`landing.css`: `--sun` by night, the burnt amber `--color-lit` by day). Focus and the rail's pressed tag stay `--sun`. Check both skies, live and static (`?still&p=…` with `colorScheme: "light"`).
+
 ## Motion rules
 
 The scene must never snap. What keeps it fluid, so a change does not undo it:

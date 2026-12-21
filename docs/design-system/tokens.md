@@ -15,6 +15,10 @@ which is why colour mixing is always `color-mix(in oklab, …)`: mixed in oklch,
 | `warm` | `oklch(0.78 0.13 68)` | amber: light itself. The glow behind a mark, a chosen tag, the lit part of a gauge. Never an action fill |
 | `cool` | `oklch(0.72 0.04 250)` | one cold, for dust, hairlines and "info" |
 
+## The day sky
+
+The last block of `tokens.css`, `:root[data-theme="light"]`, redefines the same tokens for the day: paper for `void`, the night as `ink`, the night's deepest step as `star` (the mark), the night as `sun` (so the one action is a navy pill with paper on it), a deeper `warm` and `cool`, white sheets for the cards, and ink shadows. Nothing outside that block, `surfaces.css` (the day's atmosphere) and the scene's palette (`landing/scene/palette.ts`, which reads these tokens) knows which sky it is under. `tokens.contrast.test.ts` checks every pairing in both skies. Roles that exist because the two skies differ: `lit` (amber that must be read: cream or amber by night, a burnt amber by day), `highlight`, `scrim`, `backdrop`, `on-warm`, `on-accent`, `accent-hover`, `selection`, `dust`, `field`, `control` and `shadow-rest`. How the sky is chosen: [DESIGN.md](../../DESIGN.md), "The day sky".
+
 ## Roles (what components and pages use)
 
 | Group | Tokens | Use |

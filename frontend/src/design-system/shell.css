@@ -72,6 +72,10 @@
   }
   .lm-rail__brand svg { position: relative; display: block; }
 
+  /* the rail's own controls: the sky and the collapse (or, in the drawer, the close) */
+  .lm-rail__controls { display: flex; align-items: center; gap: 8px; }
+  .lm-rail[data-collapsed] .lm-rail__controls { flex-direction: column-reverse; }
+
   /* the collapse control exists where there is a rail to collapse */
   .lm-rail__toggle { display: none; }
   @media (min-width: 64rem) {
@@ -141,7 +145,7 @@
   .lm-navitem:active { background: var(--color-tint-2); }
 
   /* you are here: the ring lights */
-  .lm-navitem[aria-current="page"] { background: var(--color-tint-2); color: var(--color-text-primary); font-weight: 500; }
+  .lm-navitem[aria-current="page"] { background: var(--color-control); color: var(--color-text-primary); font-weight: 500; box-shadow: var(--shadow-rest); }
   .lm-navitem[aria-current="page"] .lm-navitem__mark {
     color: var(--color-accent-light);
     border-color: var(--color-lit-line);
@@ -150,7 +154,7 @@
   }
 
   /* an outlined row: the way back out to /admin */
-  .lm-navitem[data-tone="outline"] { padding: 3px 15px 3px 3px; border: 1px solid var(--color-border-strong); background: var(--color-tint-1); color: var(--color-text-primary); }
+  .lm-navitem[data-tone="outline"] { padding: 3px 15px 3px 3px; border: 1px solid var(--color-border-strong); background: var(--color-field); color: var(--color-text-primary); }
   @media (hover: hover) {
     .lm-navitem[data-tone="outline"]:hover { background: var(--color-tint-3); border-color: var(--color-lit-line); }
   }
@@ -288,6 +292,7 @@
     backdrop-filter: blur(14px);
   }
   .lm-appbar > :first-child { justify-self: start; }
+  .lm-appbar__end { justify-self: end; }
   .lm-appbar__brand { display: grid; place-items: center; padding: 4px; border-radius: 16px; color: var(--color-star); text-decoration: none; }
   .lm-appbar__brand svg { display: block; }
   @media (min-width: 64rem) {
@@ -298,7 +303,7 @@
     position: fixed;
     inset: 0;
     z-index: 40;
-    background: color-mix(in oklab, var(--color-void) 72%, transparent);
+    background: var(--color-scrim);
     animation: backdrop-in var(--duration-base) var(--ease-out) both;
   }
   /* While the drawer is open the page behind it is inert, but the skip link sits outside that region: Tab out of the drawer reached it, drawn

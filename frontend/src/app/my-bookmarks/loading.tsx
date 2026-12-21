@@ -7,7 +7,7 @@ export default function Loading() {
   return (
     <AppShell active="opportunities">
       <Page>
-        <PageHeaderSkeleton />
+        <PageHeaderSkeleton context lede />
         <RowListSkeleton />
       </Page>
     </AppShell>

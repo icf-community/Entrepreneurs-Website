@@ -41,7 +41,7 @@ export default async function ContactPage() {
     <Page width="narrow" align={member ? undefined : "center"}>
       {/* The trail: a member came from Settings, so the way back is the first step of it; a visitor is just on Contact. */}
       <PageHead
-        context={member ? <Trail href="/settings" label="Settings" current="Contact" /> : "Contact"}
+        context={member ? <Trail href="/settings" label="Settings" current="Contact" /> : undefined}
         title="Get in touch"
         lede={
           user ? (

@@ -37,6 +37,7 @@
   --rule: var(--color-border);
   --font-body: var(--font-sans);
   --focus: var(--sun);
+  --lit: var(--sun);                                 /* a lit entry, glyph or ring: cream by night; by day the burnt amber (cream's place, the navy, is the action's) */
   --r: 16px;                                         /* the mock's root size: 16 px up to 1440 wide, 20 px at 2560 */
   --u: 8px;
   --nav-h: 80px;                                     /* the zone Sign in lives in */
@@ -61,6 +62,10 @@
 
   /* big screens: the whole type scale grows a little: 16 px up to 1440 wide, 20 px at 2560 */
   @media (min-width: 1441px) { --r: clamp(16px, calc(16px + (100vw - 1440px) * .0036), 20px); }
+
+  /* the day (tokens.css): the page is printed on paper, so what is lit is the day's lit colour, a step deeper still (a quarter of the mark's ink):
+     an entry's words fade with the scroll (--a, --m), and a lit name must still read at 4.5:1 while its entry is at 0.8 */
+  :root[data-theme="light"] & { --lit: color-mix(in oklab, var(--color-lit) 75%, var(--color-star)); }
 
   /* no scene yet (the server's page, or no JavaScript) and nothing to scroll through: the live layout's gaps shrink so the words read as a page */
   @media (scripting: none), (prefers-reduced-motion: reduce) { &:not([data-mode]) { --k: .12; } }
@@ -129,7 +134,7 @@
   .btn-main:focus-visible .r-base { stroke: var(--sun); stroke-width: 2; }
   .btn-main::before { content: ""; position: absolute; inset: calc(var(--off) * -1); border-radius: 999px; border: 2px solid var(--warm); opacity: 0; pointer-events: none; }
   .btn-main.joined::before { animation: lumen-ripple-btn 1.5s var(--ease-out) 1; }
-  .btn-main.joined .r-base { stroke: var(--sun); stroke-width: 2; }
+  .btn-main.joined .r-base { stroke: var(--lit); stroke-width: 2; }
   .btn-main.joined .r-glow, .btn-main.joined .r-comet { opacity: 0; transition-delay: 0s; }
   .btn-main.joined .btn-g .o { animation-play-state: paused; }
   .cta .fine { display: flex; align-items: flex-start; justify-content: center; gap: 8px; width: fit-content; max-width: min(100%, 36ch); color: var(--dim); font-size: calc(.875 * var(--r)); line-height: 1.4; letter-spacing: .01em; }
@@ -137,7 +142,7 @@
   .fine-g { width: 18px; height: 18px; flex: none; margin-top: 1px; color: var(--warm); }
   /* the signal: a hairline from the pill to the waiting visitor (scene/engine.ts places it) and, when the button is pressed, one small light that runs along it */
   .cta .leader.sig { background: linear-gradient(90deg, transparent, var(--warm)); }
-  .spark { position: absolute; left: 0; top: 0; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--sun); box-shadow: 0 0 14px 4px color-mix(in oklab, var(--warm) 70%, transparent); opacity: 0; pointer-events: none; will-change: transform, opacity; }
+  .spark { position: absolute; left: 0; top: 0; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--lit); box-shadow: 0 0 14px 4px color-mix(in oklab, var(--warm) 70%, transparent); opacity: 0; pointer-events: none; will-change: transform, opacity; }
   .glyph { display: block; }
 
   /* ── the nav: Ascent's altitude rail on the right edge is the whole navigation. Five glyph ticks, a gauge (dim above the cursor, amber below it)
@@ -205,11 +210,11 @@
   .role, .member, .listing, .step { display: grid; grid-template-columns: 44px 1fr; column-gap: 18px; align-items: center; opacity: calc(var(--a, 1) * var(--m, 1)); }   /* --a and --m follow the scroll frame by frame (scene/engine.ts): no easing of their own */
   .name { margin: 0; }
   .tx > * + * { margin-top: 6px; }
-  .role.on .dom-g, .member.on .dom-g, .listing.on .dom-g, .step.on .dom-g, .event.on .dom-g { color: var(--sun); }
+  .role.on .dom-g, .member.on .dom-g, .listing.on .dom-g, .step.on .dom-g, .event.on .dom-g { color: var(--lit); }
 
   /* who */
   .st-who .role .name { transition: color 160ms var(--ease-out); }
-  .st-who .role.on .name { color: var(--sun); }
+  .st-who .role.on .name { color: var(--lit); }
   .access { color: var(--dim); font-size: var(--t-b); max-width: 28ch; }
 
   /* community */
@@ -239,7 +244,7 @@
   .more[aria-expanded="true"] { transform: rotate(45deg); color: var(--warm); }
   /* picker: opening it lays the other tags in, one by one (opacity and transform only) */
   .picker.open .tag[aria-pressed="false"] .tag-b { animation: lumen-tagin 360ms var(--ease-out) both; animation-delay: calc(var(--i, 0) * 28ms); }
-  .member.match .dom-g, .member.match .name { color: var(--sun); }
+  .member.match .dom-g, .member.match .name { color: var(--lit); }
 
   /* opportunities */
   .listing .kind { color: var(--dim); font-size: var(--t-s); }
@@ -258,11 +263,11 @@
   .ev-p, .ev-k { color: var(--dim); font-size: var(--t-b); }
   .ev-k { opacity: 0; transition: opacity 160ms var(--ease-out); }
   .ev:hover .ev-k, .ev:focus-visible .ev-k, .event.on .ev-k { opacity: 1; }
-  .event.on .ev-d { color: var(--sun); }
+  .event.on .ev-d { color: var(--lit); }
 
   /* apply */
   .step .n { font-family: var(--font-display); font-size: var(--t-m); color: var(--dim); font-variant-numeric: tabular-nums; }
-  .step.on .n { color: var(--sun); }
+  .step.on .n { color: var(--lit); }
   .cta { position: relative; display: grid; justify-items: start; gap: 22px; }
 
   /* footer: the strip */
@@ -336,10 +341,10 @@
   .head, .access, .ex, .picker, .hero-copy, .cue { opacity: var(--m, 1); }
   /* an entry's glyph (and the who names, the event dates, the step numbers) warms with the reading line frame by frame (--on), a member's as the picks match it
      (--mt, eased by scene/engine.ts): the colour never switches at a threshold */
-  .role .dom-g, .member .dom-g, .listing .dom-g, .step .dom-g, .event .dom-g { color: color-mix(in oklab, var(--sun) calc(max(var(--on, 0), var(--mt, 0)) * 100%), var(--ink)); }
-  .st-who .role .name, .event .ev-d { color: color-mix(in oklab, var(--sun) calc(var(--on, 0) * 100%), var(--ink)); transition: none; }
-  .member .name { color: color-mix(in oklab, var(--sun) calc(var(--mt, 0) * 100%), var(--ink)); }
-  .step .n { color: color-mix(in oklab, var(--sun) calc(var(--on, 0) * 100%), var(--dim)); }
+  .role .dom-g, .member .dom-g, .listing .dom-g, .step .dom-g, .event .dom-g { color: color-mix(in oklab, var(--lit) calc(max(var(--on, 0), var(--mt, 0)) * 100%), var(--ink)); }
+  .st-who .role .name, .event .ev-d { color: color-mix(in oklab, var(--lit) calc(var(--on, 0) * 100%), var(--ink)); transition: none; }
+  .member .name { color: color-mix(in oklab, var(--lit) calc(var(--mt, 0) * 100%), var(--ink)); }
+  .step .n { color: color-mix(in oklab, var(--lit) calc(var(--on, 0) * 100%), var(--dim)); }
   /* the closing action arrives piece by piece instead (the same --m, a longer easing, a stagger) */
   /* words never wait: the pill and the small print are fully there within 160 ms of the switch (the checks, and a reader who stops here, see them at rest); only the movement and the light are staged */
   .btn-main { opacity: var(--m, 1); transform: translateY(calc((1 - var(--m, 1)) * 12px)) scale(calc(.97 + .03 * var(--m, 1))); transition: opacity 160ms var(--ease-out), transform 620ms var(--ease-out) 60ms, background-color 160ms var(--ease-out), box-shadow 200ms var(--ease-out); }
@@ -541,8 +546,8 @@
   .r-base { stroke-dashoffset: 0; transition: none; }
   .st-footer { min-height: var(--vh); }
   .leader { display: none; }
-  .role.on .dom-g, .event.on .dom-g, .member.on .dom-g, .listing.on .dom-g { color: var(--sun); }
-  .role.on .name, .event.on .ev-d { color: var(--sun); }
+  .role.on .dom-g, .event.on .dom-g, .member.on .dom-g, .listing.on .dom-g { color: var(--lit); }
+  .role.on .name, .event.on .ev-d { color: var(--lit); }
   /* no motion in the static page: the name beside the current tick is told by colour alone (nothing fades or slides) */
   @media (min-width: 900px) {
     .lbl { opacity: 1; transform: translate(0, -50%); color: transparent; transition: none; }

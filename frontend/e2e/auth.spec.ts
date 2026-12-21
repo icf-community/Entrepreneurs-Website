@@ -305,7 +305,7 @@ test.describe("auth entry flows", () => {
     // first (from the chooser), THEN pick alum — otherwise we bounce back to
     // the chooser and the forgot link never renders.
     await page.goto("/login");
-    await page.getByRole("button", { name: "Sign in" }).click(); // toggle into sign-in mode
+    await page.getByRole("button", { name: "Log in" }).click(); // the Sign up / Log in switch at the head of the card
     await openNonStudentSignIn(page);
     await page.getByRole("button", { name: "Forgot your password?" }).click();
 

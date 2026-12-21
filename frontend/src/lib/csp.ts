@@ -9,6 +9,8 @@
 // strict-dynamic is present and serve only as a fallback for older ones.
 // ════════════════════════════════════════════════════════════════════
 
+import { THEME_SCRIPT_HASH } from "./theme";
+
 function originOf(value: string | undefined): string | null {
   if (!value) return null;
   try {
@@ -141,7 +143,9 @@ export function buildCsp(nonce: string): string {
 
   const directives = [
     `default-src 'self'`,
-    `script-src 'self' 'nonce-${nonce}'${strictDynamic} https: 'unsafe-inline'${devEval}`,
+    // The theme script (lib/theme.ts) runs inline in <head> before the first paint, on routes whose HTML may be prerendered, so it cannot carry
+    // the nonce: it is allowed by its hash instead. A hash, like a nonce, survives strict-dynamic, and allows those exact bytes and nothing else.
+    `script-src 'self' 'nonce-${nonce}' '${THEME_SCRIPT_HASH}'${strictDynamic} https: 'unsafe-inline'${devEval}`,
     // style-src has no nonce plumbing (Tailwind's inline `style=` usage is
     // app-wide and would all need it), so unlike script-src's unsafe-inline
     // above, this one isn't neutralized by strict-dynamic — it's a real

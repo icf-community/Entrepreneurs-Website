@@ -153,7 +153,7 @@ export function ListingDetailSkeleton({ active }: { active: "opportunities" | "e
     <AppShell active={active}>
       <Page width="page">
         <SkeletonRegion>
-          <PageHeaderSkeleton />
+          <PageHeaderSkeleton context lede />
           <div className="grid gap-10">
             <div className="grid gap-3">
               <Skeleton className="h-3 w-20" />

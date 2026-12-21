@@ -112,6 +112,10 @@ export async function startEngine(root: HTMLElement, { signal }: { signal: Abort
   let nav: Nav | null = null; // the nav is mounted once the mode is known; the director asks it where the satellites take off
   const director = createDirector(root, { launch: () => nav?.launchPoint() });
 
+  // The sky the painters are about to read (palette.ts reads it as each is made): a change from here on, even one made while three.js is
+  // still loading, differs from this and is caught up by syncSky() below.
+  let theme = document.documentElement.dataset.theme;
+
   let gl: GL | null = null;
   if (!isStatic && !webglAvailable()) isStatic = true;
   if (!isStatic) {
@@ -132,6 +136,22 @@ export async function startEngine(root: HTMLElement, { signal }: { signal: Abort
   }
   if (isStatic) root.dataset.mode = "static";
   else root.dataset.mode = "live";
+
+  // The page's theme is the scene's sky (palette.ts): a change repaints it in place. Nothing is rebuilt, so nothing replays (the entrance, the nav's arrival).
+  const syncSky = (): void => {
+    const now = document.documentElement.dataset.theme;
+    if (now === theme) return;
+    if (gl) {
+      gl.setSky();
+      stage.invalidate();
+    } else if (posterApi) void posterApi.setSky();
+    else return;
+    theme = now;
+  };
+  const skyWatch = new MutationObserver(syncSky);
+  skyWatch.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+  own(() => skyWatch.disconnect());
+  syncSky();
 
   // ── the nav (ticks, gauge, cursor) and the closing action's ring ──────────────────────────────────────────────────
   const navApi = mountNav({ root, isStatic });
@@ -159,6 +179,7 @@ export async function startEngine(root: HTMLElement, { signal }: { signal: Abort
     const posters = await mountPosters({ root, world, director, glyphs: ALL_GLYPHS, art });
     posterApi = posters;
     own(posters.destroy);
+    syncSky();
     if (dead()) return;
     window.__mark = () => posters.markNow();
     posters.setAud(focusAud);

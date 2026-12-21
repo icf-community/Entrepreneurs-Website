@@ -38,7 +38,6 @@ export default function Error({
           </Disc>
 
           <PageHead
-            context="Oops"
             title="Something went wrong."
             lede="We couldn't load this page. This is usually a brief hiccup on our side and nothing is wrong with your account — try again in a moment."
             actions={

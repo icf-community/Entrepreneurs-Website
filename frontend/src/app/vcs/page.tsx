@@ -3,7 +3,7 @@ import { flattenSearchParams, pageParam, isoDayParam } from "@/lib/filters/serve
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import ListingPageShell from "@/components/ListingPageShell";
-import { Skeleton, FilterBarSkeleton, CardGridSkeleton } from "@/components/ui/Skeleton";
+import { FilterBarSkeleton, CardGridSkeleton } from "@/components/ui/Skeleton";
 import { requireApprovedUser } from "@/lib/auth/guard";
 import { markedIds } from "@/lib/data/activity";
 import { listApprovedVcs, VC_PAGE_SIZE, type Vc, type VcFilters } from "@/lib/data/vcs";
@@ -63,13 +63,7 @@ export default async function VcsPage({
       isAdmin={isAdmin}
       justSubmitted={justSubmitted}
       submittedKind="VC/grant"
-      eyebrow="Grants & VCs"
       title="Funding for Foundry founders"
-      summary={
-        <Suspense fallback={<Skeleton className="h-5 w-36" />}>
-          <VcCount data={data} />
-        </Suspense>
-      }
       cta={{ href: "/vcs/new", label: "Suggest a VC or grant →" }}
     >
       <Suspense
@@ -100,11 +94,6 @@ async function loadVcs(supabase: Db, filters: VcFilters, isAdmin: boolean): Prom
     markedIds(supabase, "vc_grant", "applied"),
   ]);
   return { items, matching, appliedIds };
-}
-
-async function VcCount({ data }: { data: Promise<VcsData> }) {
-  const { matching } = await data;
-  return <>{matching} active listing{matching === 1 ? "" : "s"}.</>;
 }
 
 async function VcList({ data, filters }: { data: Promise<VcsData>; filters: VcFilters }) {

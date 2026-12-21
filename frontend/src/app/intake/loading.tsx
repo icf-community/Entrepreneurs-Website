@@ -43,7 +43,7 @@ export default function Loading() {
           </div>
 
           <div className="min-w-0 max-w-[44rem]">
-            <PageHeaderSkeleton />
+            <PageHeaderSkeleton context />
             <Skeleton className="my-7 h-0.5 w-full" />
             <Panel className="grid gap-6 p-6 sm:p-8">
               <Skeleton className="h-4 w-full max-w-[34rem]" />

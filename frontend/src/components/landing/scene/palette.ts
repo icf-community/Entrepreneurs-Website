@@ -22,6 +22,34 @@ export function rawColor(el: Element, name: string): Color {
   return new Color().setRGB(((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255, LinearSRGBColorSpace);
 }
 
+/** The scene's sky, read from the tokens on `el`. The page's dark theme is the night the scene was made in. Its light theme is the same sky printed on
+ *  paper (a star chart): the tokens already turn the dust and the mark to ink, so what changes here is the light. Added light vanishes on paper, so by day the warm
+ *  core and the halos are laid on (normal blending), and a lit glyph or ring is the day's burnt amber (`--color-lit`) instead of cream and the amber token. */
+export interface Sky {
+  day: boolean;
+  void_: Color;
+  cool: Color;
+  warm: Color;
+  /** the mark and the unlit glyphs */
+  star: Color;
+  /** a lit glyph */
+  lit: Color;
+  /** a lit ring of dust, as the raw numbers the point shader is handed */
+  hi: Color;
+}
+export function readSky(el: Element): Sky {
+  const day = getComputedStyle(el).colorScheme === "light";
+  return {
+    day,
+    void_: cssColor(el, "--void"),
+    cool: cssColor(el, "--cool"),
+    warm: cssColor(el, "--warm"),
+    star: cssColor(el, "--star"),
+    lit: cssColor(el, day ? "--color-lit" : "--sun"),
+    hi: rawColor(el, day ? "--color-lit" : "--warm"),
+  };
+}
+
 /** A colour for a 2D canvas: three sRGB bytes and an alpha, written as CSS `color(srgb …)`. Every colour the scene paints is a token read at runtime
  *  (above), or a white ramp that a material tints; none is written into the code as a hue. */
 export const srgb = (r: number, g: number, b: number, a = 1): string => `color(srgb ${r / 255} ${g / 255} ${b / 255} / ${a})`;

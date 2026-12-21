@@ -17,7 +17,7 @@ export default function Loading() {
 
       <main id="main-content" tabIndex={-1} className="flex-1">
         <Page width="narrow" align="center">
-          <PageHeaderSkeleton />
+          <PageHeaderSkeleton context lede />
           <Skeleton className="my-7 h-0.5 w-full" />
           <Panel className="grid gap-6 p-6 sm:p-8">
             <FormSkeleton fields={2} />

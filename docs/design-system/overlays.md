@@ -209,7 +209,7 @@ holding the spinner.
 
 `Skeleton`, `SkeletonRegion`, `CardGridSkeleton`, `RowListSkeleton`, `FilterBarSkeleton`, `TableSkeleton`, `PageHeaderSkeleton`, `FormSkeleton`: same names and props, redrawn as quiet tinted
 blocks (rings where an avatar or glyph goes, via `shape="ring"`) with a very slow sweep of light that **stops under reduced motion**. `PageHeaderSkeleton` is drawn to PageHead's size
-(the rule, a context line, the title at `text-display`, the lede) so nothing jumps.
+(the rule, the title at `text-display`, and a context line or a lede only where its page has one: `context`, `lede`) so nothing jumps.
 
 What the specs count on **stays**: a region is `role="status" aria-busy="true"` with a "Loading…" label (the specs wait for `[aria-busy="true"]` to be gone), and every block keeps the
 class `animate-pulse` (`home.spec` asserts there are none left once a page has settled). Tailwind's pulse itself is switched off by one unlayered rule in `overlays.css`

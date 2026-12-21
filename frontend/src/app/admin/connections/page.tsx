@@ -60,9 +60,8 @@ export default async function AdminConnectionsPage({
   return (
     <Page as="main">
       <AdminPageHeader
-        eyebrow="Admin · connections"
         title="Connections"
-        description="Members connect to exchange email addresses. Reports here are about a specific connection and the note that came with it — resolving one emails the reporter with the outcome, whichever way it goes."
+        info="Members connect to exchange email addresses. Reports here are about a specific connection and the note that came with it — resolving one emails the reporter with the outcome, whichever way it goes."
       />
 
       <ConnectionsAdminClient

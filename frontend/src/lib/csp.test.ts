@@ -49,7 +49,8 @@ describe("buildCsp — strict-dynamic is production-only", () => {
 describe("buildCsp", () => {
   it("embeds the nonce and strict-dynamic in script-src", () => {
     const csp = buildCsp("ABC123");
-    expect(csp).toContain("script-src 'self' 'nonce-ABC123' 'strict-dynamic'");
+    // the nonce, the theme script's hash (lib/theme.ts: it runs before the first paint, so it cannot wait for a nonce), then strict-dynamic
+    expect(csp).toMatch(/script-src 'self' 'nonce-ABC123' 'sha256-[A-Za-z0-9+/=]+' 'strict-dynamic'/);
     expect(csp).toContain("object-src 'none'");
     expect(csp).toContain("frame-ancestors 'none'");
     expect(csp).toContain("base-uri 'self'");

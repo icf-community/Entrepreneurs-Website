@@ -94,9 +94,9 @@ export default async function ConnectionsPage({
     <AppShell active="connections" name={displayName} isAdmin={isAdmin}>
       <Page>
         <PageHead
-          context="Connections"
-          title="People you can reach"
-          lede="A connection is a mutual agreement to share email addresses. Either of you can undo it at any time."
+          title="Connections"
+          infoLabel="What a connection is"
+          info="A connection is a mutual agreement to share email addresses. Either of you can undo it at any time."
         />
 
         <div className="mt-8">

@@ -3,6 +3,7 @@ import OpportunitiesReview from "./OpportunitiesReview";
 import { requireAdminPage } from "@/lib/auth/guard";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { PageHead } from "@/components/ui/PageHead";
+import { Trail } from "@/components/ui/Trail";
 import { Icon } from "@/design-system/icons/Icon";
 import { Page } from "@/components/ui/Page";
 
@@ -26,18 +27,13 @@ export default async function AdminOpportunitiesPage() {
     <Page as="main">
       <PageHead
         className="mb-8"
-        context="Admin · review queue"
+        context={<Trail href="/admin" label="Admin home" />}
         title="Pending opportunities"
         lede={`${pending.length} awaiting review.`}
         actions={
-          <>
-            <ButtonLink href="/admin" variant="quiet" size="sm" leading={<Icon name="arrow-left" size={18} />}>
-              Admin home
-            </ButtonLink>
-            <ButtonLink href="/admin/opportunities/new" variant="ghost" size="sm" leading={<Icon name="plus" size={18} />}>
-              <span className="sr-only">+ </span>New opportunity
-            </ButtonLink>
-          </>
+          <ButtonLink href="/admin/opportunities/new" variant="ghost" size="sm" leading={<Icon name="plus" size={18} />}>
+            <span className="sr-only">+ </span>New opportunity
+          </ButtonLink>
         }
       />
 

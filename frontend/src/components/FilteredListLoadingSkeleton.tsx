@@ -9,7 +9,7 @@ import { Page } from "@/components/ui/Page";
 // files for why a loading.tsx exists at all and why AppShell is rendered
 // here too.
 //
-// The opening is PageHeaderSkeleton (the same rule, context line, title and lede
+// The opening is PageHeaderSkeleton (the same rule, title and count line
 // PageHead draws), so the page does not jump when the real one streams in. The
 // container classes below are the system's rhythm (--gutter at the sides,
 // --content-max for the column) that the list pages use; if the pages change
@@ -17,15 +17,18 @@ import { Page } from "@/components/ui/Page";
 export function FilteredListLoadingSkeleton({
   active,
   body = "rows",
+  lede = false,
 }: {
   active: NavKey;
   /** Which skeleton the real page below fills with: a card grid or a row list. */
   body?: "cards" | "rows";
+  /** The page's head has a count line under its title (a page whose filter row does not count for it). */
+  lede?: boolean;
 }) {
   return (
     <AppShell active={active}>
       <Page>
-        <PageHeaderSkeleton />
+        <PageHeaderSkeleton lede={lede} />
         <FilterBarSkeleton />
         <div className="mt-8">
           {body === "cards" ? <CardGridSkeleton /> : <RowListSkeleton />}

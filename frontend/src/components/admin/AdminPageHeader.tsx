@@ -1,33 +1,20 @@
 import type { ReactNode } from "react";
-import { ButtonLink } from "@/components/ui/ButtonLink";
 import { PageHead } from "@/components/ui/PageHead";
-import { Icon } from "@/design-system/icons/Icon";
+import { Trail } from "@/components/ui/Trail";
 
-// The masthead of every /admin/* page that wants one: where you are (the
-// eyebrow, now PageHead's context line), the title, one line about it, and
-// the way back to "Admin home". A thin wrapper over PageHead so every admin
-// page opens the same way; the props are what they always were.
+// The masthead of every /admin/* page that wants one: the way back to "Admin
+// home" (PageHead's trail, as every child page has), the title, a count or a
+// line people need to act (`description`, the lede) and what the page would
+// otherwise explain under its title (`info`, one press away). A thin wrapper
+// over PageHead so every admin page opens the same way.
 export function AdminPageHeader({
-  eyebrow,
   title,
   description,
+  info,
 }: {
-  eyebrow: string;
   title: ReactNode;
   description?: ReactNode;
+  info?: ReactNode;
 }) {
-  return (
-    <PageHead
-      className="mb-8"
-      context={eyebrow}
-      title={title}
-      lede={description}
-      actions={
-        <ButtonLink href="/admin" variant="quiet" size="sm" leading={<Icon name="arrow-left" size={18} />}>
-          {/* the arrow is drawn; the character stays in the accessible name, as it always was */}
-          <span className="sr-only">← </span>Admin home
-        </ButtonLink>
-      }
-    />
-  );
+  return <PageHead className="mb-8" context={<Trail href="/admin" label="Admin home" />} title={title} lede={description} info={info} />;
 }

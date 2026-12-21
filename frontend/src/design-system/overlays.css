@@ -44,7 +44,7 @@
   .lm-wash {
     background:
       radial-gradient(70rem 36rem at 50% -8%, color-mix(in oklab, var(--color-warm) 9%, transparent), transparent 72%),
-      color-mix(in oklab, var(--color-void) 82%, transparent);
+      var(--color-backdrop);
   }
 
   /* The panel: raised, 18 px, the one shadow, and a hairline of warm light along the top edge (it stops short of the corners). */
@@ -237,7 +237,7 @@
     vertical-align: middle;
     border: 1px solid var(--color-border-strong);
     border-radius: 50%;
-    background: var(--color-tint-1);
+    background: var(--color-field);
     color: var(--color-text-secondary);
     cursor: help;
     transition: color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
@@ -485,7 +485,7 @@
     content: "";
     position: absolute;
     inset: 0;
-    background: linear-gradient(100deg, transparent 15%, color-mix(in oklab, var(--color-ink) 7%, transparent) 50%, transparent 85%);
+    background: linear-gradient(100deg, transparent 15%, var(--color-highlight-2) 50%, transparent 85%);
     transform: translateX(-100%);
     animation: lm-skel-sweep 4.2s var(--ease-in-out) infinite;
   }

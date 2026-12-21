@@ -46,9 +46,8 @@ export default async function AdminWaitlistPage({ searchParams }: { searchParams
   return (
     <Page as="main">
       <AdminPageHeader
-        eyebrow="Admin · waiting list"
         title="Waiting list"
-        description="People who asked to hear when Foundry opens. At launch, email them once; each signs up for themselves."
+        info="People who asked to hear when Foundry opens. At launch, email them once; each signs up for themselves."
       />
 
       {error ? (

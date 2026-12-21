@@ -222,6 +222,9 @@ export function createDirector(root: HTMLElement, env: DirectorEnv = {}): Direct
       vw: w, vh: h, sh: h, compact: w < 900, railR, uw: w - railR, hdr: 0, RLs: STATIONS.map(() => 0.5), band: STATIONS.map(() => false), hold: 0.12 * h, T: STATIONS.map((_, i) => i * h), entries: {},
       rects: rects.map((r) => ({ el: { closest: () => true }, host: null, ...r, tight: r })), s0: STATIONS.map(() => 0), sy: 0, dock: [], ctaCy: null, pickerCy: null, exCy: [], ctaBox: null, ctaHost: null, copyRight, copyTop,
     };
+    // each poster is its own geometry (the hero's words, the footer's strip), often at the same size: what was solved for the last one is not this one's
+    heroThetaCache.key = "";
+    spot.key = "";
     return G;
   }
 

@@ -9,7 +9,7 @@ import { Page } from "@/components/ui/Page";
 export default function Loading() {
   return (
     <Page as="main">
-      <PageHeaderSkeleton />
+      <PageHeaderSkeleton context lede />
       <TableSkeleton rows={8} />
     </Page>
   );
