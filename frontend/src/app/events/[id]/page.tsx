@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/Badge";
 import { requireApprovedUser } from "@/lib/auth/guard";
 import { markedIds } from "@/lib/data/activity";
 import { approvedEvent } from "@/lib/data/events";
-import { formatDateTime, formatDateTimeLong } from "@/lib/dates";
+import { formatDateTime } from "@/lib/dates";
 import EventActions, { ContactOrganiserLink, EventRsvpButton } from "./EventActions";
 import { PendingRevisionNotice } from "@/components/PendingRevisionNotice";
 import { hasPendingRevision } from "@/lib/listings/hasPendingRevision";
@@ -75,24 +75,26 @@ export default async function EventPage({ params }: { params: Promise<Params> })
       backLabel={BACK.label}
       eyebrow="Event"
       title={ev.title}
-      meta={`${formatDateTime(ev.eventAt)} · ${ev.location}`}
+      meta={
+        <>
+          <span className="whitespace-nowrap">{formatDateTime(ev.eventAt)}</span> · {ev.location}
+        </>
+      }
       actions={<EventRsvpButton id={ev.id} href={ev.lumaLink} />}
     >
       {revisionPending && <PendingRevisionNotice noun="event" />}
 
       <div className="grid gap-10">
-        {ev.isSocietyEvent && (
-          <div>
-            <Badge tone="lit">Society event</Badge>
-          </div>
-        )}
-
         <Description text={ev.description} />
 
+        {/* when and where are the line under the title; the facts are what it does not say */}
         <Facts>
-          <Fact label="When">{formatDateTimeLong(ev.eventAt)}</Fact>
-          <Fact label="Where">{ev.location}</Fact>
-          <Fact label="Organiser">{ev.organiserName}</Fact>
+          <Fact label="Organiser">
+            <span className="inline-flex flex-wrap items-center gap-x-2.5 gap-y-1.5">
+              {ev.organiserName}
+              {ev.isSocietyEvent && <Badge tone="lit">Society event</Badge>}
+            </span>
+          </Fact>
           <Fact label="Posted by">
             {posterName}
             {ev.postedBy.linkedinUrl && (

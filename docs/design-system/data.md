@@ -84,6 +84,10 @@ keyboard user depend on it.
   one is outlined in amber light with a soft fill and a point of light at the front of the label (it sits in padding, so choosing never moves a word).
 - `size="sm"`, `fill` (share the container's width), `disabled` (the whole group; the current tab keeps its light, so a strip disabled during a
   navigation does not blink), a `disabled` item, `title` and `ariaLabel` per item.
+- `scroll` (line tabs, `ButtonTabs` and `tabsClass`): a strip whose labels can outgrow a phone (four tabs, each with a count: `/my-activity`) scrolls
+  sideways inside itself instead of wrapping to a second row, which reads as a second set of tabs. Where it really overflows, its cut-off end fades (a
+  scroll timeline, so a strip that fits keeps its hairline to the end); the ring is drawn inside each tab, and room below holds the point of light.
+  A strip that fits at 320 px (three short labels, the admin report states) needs none of it.
 - A count or a note belongs **in the label**, so it stays part of the accessible name: `label: <>All <TabCount>· 12</TabCount></>`. `TabCount` is just a
   quieter span.
 - `ButtonTabs` calls `onSelect` with the clicked value **also when it is already current**: a site that re-applies its URL state on every click keeps doing so.
@@ -179,7 +183,7 @@ turns, and the panel opens by the grid-rows trick, so its height animates withou
   becomes a snap.
 - **State.** `open` + `onOpenChange` when opening has side effects that live in the page (the freshness check and the `expand` analytics event in the
   listing cards keep running from the page's own effect keyed on its `open`); `defaultOpen` otherwise.
-- The card is a `Panel` (`tone`, e.g. `lit` for a society event) with `size="sm"` for tighter padding. The trigger's focus ring is drawn inside the card's
+- The card is a `Panel` (`tone`; a society event is not lit: its badge says so, and a lit card on every society listing broke the one-lit-thing rule) with `size="sm"` for tighter padding. The trigger's focus ring is drawn inside the card's
   edge (the `--focus-offset` the global ring reads), so it is never clipped.
 - `Collapse` is the panel alone, for a separate button that is not the whole header (the AI result's "Why this match" / "Hide evidence"): keep
   `aria-expanded` and `aria-controls` on your own button and give the panel its `id`.
@@ -228,7 +232,8 @@ person is travelling (that is `StepDots`).
 - **Divider**: the hairline with a lit end (`end` "end", "start", "none"), decorative (`aria-hidden`) by default; `decorative={false}` makes it
   `role="separator"`. `vertical` is a plain hairline between items in a row. Between two rows of a list, a plain `border-border-subtle` is quieter.
 - **Section**: a labelled landmark (`aria-labelledby` the title), a title row in the display face (`level` 2: Funnel Display light at the title size; 3:
-  regular at the lead size), an optional `description` under the title and `actions` at the right; `rule` adds the masthead's hairline across the top. A page
+  regular at the lead size), an optional `description` under the title, `info` (with `infoLabel`) for what a reader needs only once (an
+  `InfoTip` after the title, as `PageHead`'s: the admin home's sections, the ingestion and request switches) and `actions` at the right; `rule` adds the masthead's hairline across the top. A page
   has one h1 (`PageHead`); Sections are its h2s. **One rhythm**: put sections in a wrapper with the class `lm-sections` and the gap between them is
   `--section-gap` (about 55 to 75 px, fluid), the same on every page; inside a section the title row and the content are `--section-gap-inner` apart.
 
@@ -236,7 +241,7 @@ person is travelling (that is `StepDots`).
 
 | Family | Classes | State and variants |
 |---|---|---|
-| Tabs | `lm-tabs`, `lm-tab`, `lm-tab__count`, `lm-tabpanel` | `lm-tabs--segmented`, `--sm`, `--fill`; state from `[aria-current]`, `[aria-pressed="true"]`, `[aria-selected="true"]` |
+| Tabs | `lm-tabs`, `lm-tab`, `lm-tab__count`, `lm-tabpanel` | `lm-tabs--segmented`, `--sm`, `--fill`, `--scroll`; state from `[aria-current]`, `[aria-pressed="true"]`, `[aria-selected="true"]` |
 | Avatar | `lm-avatar`, `lm-avatar__img`, `lm-avatars`, `lm-avatars__more` | `data-size`, `data-lit`, `data-tone="lit"`, `data-ring="none"`, `data-hue` |
 | Stat | `lm-statgrid`, `lm-stat`, `lm-stat__label`, `__value`, `__hint`, `__ring`, `__bar` | `data-min` (grid), `data-size`, `data-tone`, `data-meter` |
 | Table | `lm-tablebox` (the container), `lm-tablescroll` (the region), `lm-table` | `data-narrow="stack"\|"scroll"`, `data-density="compact"`, `data-tall`; on rows `data-selected`; on cells `data-label`, `data-numeric`, `data-primary`, `data-actions`, `data-nowrap`; `--lm-table-min`, `--lm-table-max` |

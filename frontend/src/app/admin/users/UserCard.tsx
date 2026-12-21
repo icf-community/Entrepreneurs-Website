@@ -83,7 +83,10 @@ export default function UserCard({ member }: { member: Member }) {
             )}
           </div>
           <p className="mt-1 text-small text-text-muted">
-            {member.role === "alum" ? `Alum · grad ${member.gradYear ?? "—"}` : `Student · class of ${member.gradYear ?? "—"}`}
+            {/* a year nobody gave is left out, not drawn as a dash */}
+            {member.role === "alum"
+              ? (member.gradYear ? `Alum · grad ${member.gradYear}` : "Alum")
+              : (member.gradYear ? `Student · class of ${member.gradYear}` : "Student")}
             {" · submitted "}{submitted}
           </p>
           {member.course && (

@@ -58,8 +58,8 @@ export default async function AdminWaitlistPage({ searchParams }: { searchParams
         <div className="lm-sections">
           <section aria-label="Totals" className="grid gap-4">
             <StatGrid min="sm">
-              <Stat label="On the list" value={total.toLocaleString("en-GB")} hint="Everyone who has joined" />
-              <Stat label="Joined this week" value={(week.count ?? 0).toLocaleString("en-GB")} hint="The last 7 days" />
+              <Stat label="On the list" value={total.toLocaleString("en-GB")} />
+              <Stat label="Joined in the last 7 days" value={(week.count ?? 0).toLocaleString("en-GB")} />
             </StatGrid>
             <div>
               <WaitlistDownload disabled={total === 0} />

@@ -51,6 +51,14 @@ const STATUS_TONE: Record<Status, BadgeTone> = {
   expired:  "neutral",
 };
 
+// The status in sentence case, like every other badge (the raw value read "pending" beside "Approved" elsewhere).
+const STATUS_LABEL: Record<Status, string> = {
+  pending:  "Pending",
+  approved: "Approved",
+  rejected: "Rejected",
+  expired:  "Expired",
+};
+
 type Props = {
   opportunities: Item[];
   events:        Item[];
@@ -93,7 +101,7 @@ function ListingSection({ type, label, items }: { type: ListingType; label: stri
     <Section
       title={
         <>
-          {label} <span className="data text-text-muted">— {items.length}</span>
+          {label} <span className="data text-text-muted">{items.length}</span>
         </>
       }
     >
@@ -161,7 +169,7 @@ function Row({ type, item }: { type: ListingType; item: Item }) {
         title={
           <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <span className="min-w-0 break-words">{item.title}</span>
-            <Badge tone={STATUS_TONE[item.status]} dot>{item.status}</Badge>
+            <Badge tone={STATUS_TONE[item.status]} dot>{STATUS_LABEL[item.status]}</Badge>
           </span>
         }
         meta={item.subtitle ?? undefined}

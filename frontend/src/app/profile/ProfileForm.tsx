@@ -966,7 +966,9 @@ function CvSection({
   return (
     <SettingsSection
       title="CV"
-      description="Kept for you and, if you allow it once on upload, read to generate a searchable summary of your background and skills. Only you and admins handling account reviews can open the file itself."
+      description="Only you and admins handling account reviews can open the file itself."
+      infoLabel="How your CV is used"
+      info="Kept for you and, if you allow it once on upload, read to generate a searchable summary of your background and skills."
     >
       <div className="grid gap-4">
         {error && <ErrorBanner>{error}</ErrorBanner>}
@@ -1285,7 +1287,9 @@ function GithubSection({
   return (
     <SettingsSection
       title="GitHub"
-      description="Optional. Connect your GitHub account to have your public repositories count as an extra skill signal alongside your CV — real GitHub sign-in and authorisation, nothing to generate or paste in yourself."
+      description="Optional. Your public repositories count as an extra skill signal alongside your CV."
+      infoLabel="How connecting GitHub works"
+      info="Connect your GitHub account with a real GitHub sign-in and authorisation: nothing to generate or paste in yourself."
     >
       <div className="grid gap-4">
         {error && <ErrorBanner>{error}</ErrorBanner>}

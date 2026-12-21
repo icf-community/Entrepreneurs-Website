@@ -176,7 +176,6 @@ function EventCard({ ev, going, onDismiss }: {
   return (
     <Disclosure
       id={`e-${ev.id}`}
-      tone={ev.isSocietyEvent ? "lit" : "default"}
       size="sm"
       lazy
       open={open}

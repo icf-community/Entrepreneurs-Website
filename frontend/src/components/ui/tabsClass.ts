@@ -23,16 +23,19 @@ export type TabsStyle = {
   size?: TabsSize;
   /** The tabs share the width of their container equally. */
   fill?: boolean;
+  /** The strip scrolls sideways inside itself, never wrapping, when its labels outgrow a phone. */
+  scroll?: boolean;
   className?: string;
 };
 
 /** The class string of a tab strip (the element that holds the tabs). */
-export function tabsClass({ variant = "line", size = "md", fill = false, className = "" }: TabsStyle = {}): string {
+export function tabsClass({ variant = "line", size = "md", fill = false, scroll = false, className = "" }: TabsStyle = {}): string {
   return [
     "lm-tabs",
     variant === "segmented" ? "lm-tabs--segmented" : "",
     size === "sm" ? "lm-tabs--sm" : "",
     fill ? "lm-tabs--fill" : "",
+    scroll ? "lm-tabs--scroll" : "",
     className,
   ]
     .filter(Boolean)

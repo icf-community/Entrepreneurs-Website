@@ -160,8 +160,8 @@ test("another member can like a post; the author sees a count, not a button", as
   const otherPage = await otherCtx.newPage();
   await otherPage.goto("/community");
   const otherCard = otherPage.locator("article").filter({ hasText: title });
-  await otherCard.getByRole("button", { name: "Like (0)" }).click();
-  await expect(otherCard.getByRole("button", { name: "Liked (1)" })).toBeVisible();
+  await otherCard.getByRole("button", { name: "Like, 0" }).click();
+  await expect(otherCard.getByRole("button", { name: "Liked, 1" })).toBeVisible();
   await otherCtx.close();
 });
 

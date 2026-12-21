@@ -217,16 +217,18 @@ export function PostFooterActions({
       {/* The optimistic count stays visible while the request runs; a
           spinner in its place hid the very number that changed (B7). A like
           is a toggle, so it is a chip: it lights, with a tick, once it is on.
-          It shows the star and the count; the words ("Like (6)", "Liked (7)")
-          are its accessible name. */}
+          It shows the star and the count; the words ("Like, 6", "Liked, 7")
+          are its accessible name. The count is not in brackets: a checker
+          reads a bracketed part of a name as an aside, and then the one
+          word you can see, the count, would be missing from it. */}
       {isMember && (isAuthor ? (
         <span className="tnum inline-flex items-center gap-2 px-1 text-body text-text-muted">
           <Icon name="star" size={16} />
           {likeCount === 1 ? "1 like" : `${likeCount} likes`}
         </span>
       ) : (
-        // the name is set whole: words split across a flex row are read with spaces between them ("Like ( 6 )")
-        <Chip pressed={liked} onClick={onToggleLike} size="sm" aria-label={`${liked ? "Liked" : "Like"} (${likeCount})`}>
+        // the name is set whole: words split across a flex row are read with spaces between them
+        <Chip pressed={liked} onClick={onToggleLike} size="sm" aria-label={`${liked ? "Liked" : "Like"}, ${likeCount}`}>
           <span className="tnum inline-flex items-center gap-1.5">
             <Icon name={liked ? "star-filled" : "star"} size={16} />
             {likeCount}

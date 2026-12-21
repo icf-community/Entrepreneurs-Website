@@ -8,11 +8,25 @@ import { Entry } from "@/components/ui/Entry";
 import { Panel } from "@/components/ui/Panel";
 import { useToast } from "@/components/ui/Toast";
 import { Icon } from "@/design-system/icons/Icon";
+import type { IconName } from "@/design-system/icons/names";
 import { browserClient } from "@/lib/supabase/browser";
 import { invalidateUnreadBadge } from "@/components/notifications/unreadBadgeStore";
 import type { Notification } from "@/lib/data/notifications";
 import { track } from "@/lib/analytics/track";
 import { STACK_TRAILING } from "../entryTrailing";
+
+// Each kind of notice wears the drawing of what it is about (the bell is for a kind this list does not know yet), so a list of them can
+// be scanned by its column of glyphs; the words still say everything.
+const KIND_ICON: Record<string, IconName> = {
+  connection_request:    "user-plus",
+  connection_accepted:   "user-check",
+  membership_approved:   "success",
+  listing_approved:      "submissions",
+  listing_rejected:      "submissions",
+  listing_edit_applied:  "submissions",
+  listing_edit_rejected: "submissions",
+  report_outcome:        "flag",
+};
 
 // Hoisted: constructing an Intl.DateTimeFormat is comparatively expensive,
 // and `when` is called once per notification on every render.
@@ -73,7 +87,7 @@ export default function NotificationsList({ initial }: { initial: Notification[]
         <ul className="grid gap-0.5">
           {items.map((n) => {
             // The words of the row. An unread one says so (for a screen reader) and is drawn in full
-            // ink with a lit bell and a point of light; a read one steps back to secondary ink.
+            // ink with a lit glyph and a point of light; a read one steps back to secondary ink.
             const heading = (
               <span className={n.readAt ? "text-text-secondary" : "text-text-primary"}>
                 {!n.readAt && <span className="sr-only">Unread: </span>}
@@ -86,7 +100,7 @@ export default function NotificationsList({ initial }: { initial: Notification[]
                 as="li"
                 // the date (and the unread dot) drop under the words on a phone: beside them they left the title a column of one or two words
                 className={STACK_TRAILING}
-                glyph={<Icon name="notifications" size={20} className={n.readAt ? undefined : "text-accent-light"} />}
+                glyph={<Icon name={KIND_ICON[n.kind] ?? "notifications"} size={20} className={n.readAt ? undefined : "text-accent-light"} />}
                 title={
                   n.link ? (
                     <Link

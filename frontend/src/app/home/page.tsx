@@ -23,7 +23,6 @@ import { newestOpportunities } from "@/lib/data/opportunities";
 import { newestVcs } from "@/lib/data/vcs";
 import { formatDate, formatDateTime, formatMonthYearShort, formatTime, londonDayKey } from "@/lib/dates";
 import { Page } from "@/components/ui/Page";
-import { STACK_TRAILING } from "../entryTrailing";
 
 export const metadata: Metadata = { title: "Home" };
 
@@ -310,13 +309,16 @@ async function Events({ data }: { data: ReturnType<typeof newestEvents> }) {
           <li key={e.id}>
             <Panel className="h-full p-1.5">
               <Entry
-                // a society event's badge drops under the words on a phone, as it would squeeze the title beside them
-                className={STACK_TRAILING}
                 glyph={<Icon name="events" size={20} />}
                 title={e.title}
                 href={`/events/${e.id}`}
-                meta={<span className="data">{formatDateTime(e.eventAt)}</span>}
-                trailing={e.isSocietyEvent ? <Badge tone="lit">Society event</Badge> : undefined}
+                // a society event says so in words on the line under its title: a badge beside it squeezed the title onto three lines
+                meta={
+                  <>
+                    <span className="data">{formatDateTime(e.eventAt)}</span>
+                    {e.isSocietyEvent && " · Society event"}
+                  </>
+                }
               >
                 {e.location ? <p className="mt-0.5 text-small text-text-muted">{e.location}</p> : null}
               </Entry>

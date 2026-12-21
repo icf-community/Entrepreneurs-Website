@@ -1,5 +1,6 @@
 import { useId, type ReactNode } from "react";
 import { Panel } from "@/components/ui/Panel";
+import { InfoTip } from "@/components/ui/Tooltip";
 
 // ════════════════════════════════════════════════════════════════════
 // Foundry · SettingsSection (the account pages: /settings and /profile)
@@ -36,14 +37,20 @@ export function SettingsSection({
   id,
   title,
   description,
+  info,
+  infoLabel,
   tone = "default",
   children,
 }: {
   /** An anchor for the section (`#ai`, `#education`); the title's own id is derived from it. */
   id?: string;
   title: ReactNode;
-  /** The sentence (or two) that explains the setting. Inline content only: it sits in a paragraph. */
+  /** The sentence that explains the setting. Inline content only: it sits in a paragraph. */
   description?: ReactNode;
+  /** What more there is to say (how it works, who sees it): behind an "i" after the title, so the row keeps one sentence under it. */
+  info?: ReactNode;
+  /** The info tip's name, the question it answers ("How your CV is used"). */
+  infoLabel?: string;
   tone?: "default" | "danger";
   children?: ReactNode;
 }) {
@@ -52,9 +59,12 @@ export function SettingsSection({
   const inner = (
     <>
       <div className="grid content-start gap-2">
-        <h2 id={titleId} className="font-display text-title text-text-primary">
-          {title}
-        </h2>
+        <div className="flex items-center gap-3">
+          <h2 id={titleId} className="font-display text-title text-text-primary">
+            {title}
+          </h2>
+          {info ? <InfoTip label={infoLabel ?? "About this setting"} placement="bottom">{info}</InfoTip> : null}
+        </div>
         {description ? <p className="text-small leading-relaxed text-text-secondary">{description}</p> : null}
       </div>
       <div className="min-w-0 max-w-[34rem]">{children}</div>

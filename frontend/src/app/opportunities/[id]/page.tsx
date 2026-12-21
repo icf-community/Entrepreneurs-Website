@@ -83,7 +83,11 @@ export default async function OpportunityPage({ params }: { params: Promise<Para
       backLabel={BACK.label}
       eyebrow="Opportunity"
       title={o.positionName}
-      meta={`${o.company} · ${locationLabel(o)} · Starts ${startLabel(o)}`}
+      meta={
+        <>
+          {o.company} · {locationLabel(o)} · <span className="whitespace-nowrap">Starts {startLabel(o)}</span>
+        </>
+      }
       actions={apply.how === "linkedin" ? undefined : <OpportunityApplyButton id={o.id} title={o.positionName} apply={apply} />}
     >
       {revisionPending && <PendingRevisionNotice noun="role" />}
@@ -102,11 +106,10 @@ export default async function OpportunityPage({ params }: { params: Promise<Para
 
         <Description text={o.description} />
 
+        {/* the company, where and when it starts are the line under the title; the facts are what it does not say */}
         <Facts>
           <Fact label="Pay">{o.pay}</Fact>
           <Fact label="Apply by">{formatDate(o.applicationDeadline)}</Fact>
-          <Fact label="Starts">{startLabel(o)}</Fact>
-          <Fact label="Location">{locationLabel(o)}</Fact>
           {audienceLabel(o.audience) && <Fact label="Who can apply">{audienceLabel(o.audience)}</Fact>}
           <Fact label="Posted by">
             {/* The last fact takes the whole row (see Facts), so the name and the button sit on one line instead of the button under a short name; they stack again when there is one column. */}

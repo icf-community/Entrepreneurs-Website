@@ -137,9 +137,9 @@ const REPORT_TABS = [
 
 const ACTIVITY_TABS = [
   { value: "all", label: <>All <TabCount>· 12</TabCount></> },
-  { value: "opportunity", label: <>Applied — opportunities <TabCount>· 5</TabCount></> },
-  { value: "event", label: <>Going — events <TabCount>· 4</TabCount></> },
-  { value: "vc_grant", label: <>Applied — VCs &amp; grants <TabCount>· 3</TabCount></> },
+  { value: "opportunity", label: <>Opportunities <TabCount>· 5</TabCount></> },
+  { value: "event", label: <>Events <TabCount>· 4</TabCount></> },
+  { value: "vc_grant", label: <>VCs &amp; grants <TabCount>· 3</TabCount></> },
 ] as const;
 
 const LINK_TABS = [
@@ -178,8 +178,8 @@ function TabsDemo() {
           />
           <p className="text-caption text-text-muted">Choosing one disables the strip for a moment, as a navigation in flight does; the current tab keeps its light.</p>
         </Variant>
-        <Variant caption="ButtonTabs, semantics=pressed · buttons with aria-pressed. A filter of the page you are on; counts stay in the name, and the strip wraps when it must.">
-          <ButtonTabs label="Show" items={ACTIVITY_TABS} value={activity} onSelect={setActivity} />
+        <Variant caption="ButtonTabs, semantics=pressed · buttons with aria-pressed. A filter of the page you are on; counts stay in the name. With scroll, a strip that outgrows a phone scrolls inside itself (its cut-off end fades) instead of wrapping to a second row.">
+          <ButtonTabs label="Show" items={ACTIVITY_TABS} value={activity} onSelect={setActivity} scroll />
         </Variant>
         <Variant caption="Tabs, TabList, Tab, TabPanel · a true ARIA tablist. Tab reaches the selected tab; arrow keys move between tabs; Home and End jump; Enter or Space selects.">
           <Tabs value={ai} onValueChange={setAi}>

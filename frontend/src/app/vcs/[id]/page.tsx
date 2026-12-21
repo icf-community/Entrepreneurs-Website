@@ -74,7 +74,7 @@ export default async function VcPage({ params }: { params: Promise<Params> }) {
       backLabel={BACK.label}
       eyebrow="Grants & VCs"
       title={v.name}
-      meta={[kindLabel, v.amount, v.stage, deadlineLabel].filter(Boolean).join(" · ")}
+      meta={[kindLabel, v.amount].filter(Boolean).join(" · ")}
       actions={<VcLinkButton id={v.id} href={v.link} />}
     >
       {revisionPending && <PendingRevisionNotice noun="listing" />}
@@ -82,11 +82,10 @@ export default async function VcPage({ params }: { params: Promise<Params> }) {
       <div className="grid gap-10">
         <Description text={v.description} />
 
+        {/* what it is and how much are the line under the title; the facts are what it does not say */}
         <Facts>
-          <Fact label="Kind">{kindLabel}</Fact>
           <Fact label="Deadline">{deadlineLabel}</Fact>
-          <Fact label="Amount">{v.amount}</Fact>
-          <Fact label="Stage">{v.stage}</Fact>
+          {v.stage && <Fact label="Stage">{v.stage}</Fact>}
           <Fact label="Posted by">{posterName}</Fact>
         </Facts>
 
