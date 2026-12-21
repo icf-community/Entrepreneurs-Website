@@ -56,31 +56,26 @@ export default async function AdminPage() {
               href="/admin/users"
               title="Pending alumni profiles"
               count={counts.profiles}
-              hint="Manual verification"
             />
             <QueueStat
               href="/admin/opportunities"
               title="Pending opportunities"
               count={counts.opportunities}
-              hint="Review queue"
             />
             <QueueStat
               href="/admin/events"
               title="Pending events"
               count={counts.events}
-              hint="Review queue"
             />
             <QueueStat
               href="/admin/vcs"
               title="Pending VCs / grants"
               count={counts.vcs}
-              hint="Review queue"
             />
             <QueueStat
               href="/admin/edits"
               title="Proposed changes"
               count={counts.edits}
-              hint="Edits to live listings"
             />
           </StatGrid>
         </section>
@@ -96,7 +91,8 @@ export default async function AdminPage() {
         <Section
           rule
           title="Quick create"
-          description="Publish directly without going through the approval queue."
+          infoLabel="About quick create"
+          info="Publish directly without going through the approval queue."
         >
           <div className="flex flex-wrap gap-3">
             <CreateLink href="/admin/opportunities/new" label="Opportunity" />
@@ -108,7 +104,8 @@ export default async function AdminPage() {
         <Section
           rule
           title="Community management"
-          description="Search the full membership and remove accounts. Use the graduate cleanup once a year to roll out current students whose graduation year has passed."
+          infoLabel="About community management"
+          info="Search the full membership and remove accounts. Use the graduate cleanup once a year to roll out current students whose graduation year has passed."
         >
           <Panel className="p-2">
             <ul className="grid sm:grid-cols-2">
@@ -131,7 +128,7 @@ export default async function AdminPage() {
 // link stretches over it), so the accessible name stays the title and the count
 // is read in its place in the list. A queue with something waiting is lit: the
 // number in warm ink and a point of light before the name; an empty one is quiet.
-function QueueStat({ href, title, count, hint }: { href: string; title: string; count: number; hint: string }) {
+function QueueStat({ href, title, count }: { href: string; title: string; count: number }) {
   const waiting = count > 0;
   return (
     <Stat
@@ -147,7 +144,6 @@ function QueueStat({ href, title, count, hint }: { href: string; title: string; 
         </Link>
       }
       value={waiting ? count : <span className="text-text-muted">0</span>}
-      hint={hint}
     />
   );
 }

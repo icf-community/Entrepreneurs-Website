@@ -435,7 +435,7 @@ export default function OpportunityForm({ signupEmail, skills, sectors, mode, ed
           </Select>
         </Field>
         <div className="sm:col-span-2">
-          <Field label="City / region" hint={locationType === "remote" ? "Optional for remote" : "Required"} error={fieldErrors.locationText}>
+          <Field label="City / region" required={locationType !== "remote"} hint={locationType === "remote" ? "Optional for remote" : undefined} error={fieldErrors.locationText}>
             <Input type="text" maxLength={200} value={locationText} onChange={(e) => setLocationText(e.target.value)} />
           </Field>
         </div>

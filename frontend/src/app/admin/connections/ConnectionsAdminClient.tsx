@@ -205,7 +205,8 @@ function KillSwitch({ initial }: { initial: ConnectionsStatus }) {
     <Section
       rule
       title="New connection requests"
-      description={
+      infoLabel="What pausing requests does"
+      info={
         <>
           Pauses <strong>new requests only</strong>. Accepting, declining, withdrawing, blocking,
           reporting and removing all keep working while this is off, and the daily digest keeps

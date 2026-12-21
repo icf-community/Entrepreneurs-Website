@@ -12,7 +12,6 @@ import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ButtonTabs, TabCount } from "@/components/ui/Tabs";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
-import { Panel } from "@/components/ui/Panel";
 import { Menu, MenuItem, MenuSeparator } from "@/components/ui/Popover";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ErrorBanner } from "@/components/forms/Banners";
@@ -574,37 +573,42 @@ function ConnectionsCardGrid({
   return (
     <div className={CARD_GRID}>
       {items.map((c) => (
-        <div key={c.connectionId} className="flex flex-col gap-2">
-          <CardFrame><MemberCard member={c} onClick={() => onOpen(c)} /></CardFrame>
-          <Panel tone="inset" size="sm" className="flex items-start gap-2 p-3">
-            <div className="min-w-0 flex-1">
-              {c.email ? (
-                <EmailCopy email={c.email} name={c.firstName} />
-              ) : (
-                // Only reachable if the other account is mid-deletion:
-                // the address is joined live from auth.users, never
-                // snapshot, so it disappears the moment they do.
-                <p className="py-2.5 text-small text-text-muted">
-                  This member&apos;s address is no longer available.
-                </p>
-              )}
-            </div>
-            {/* The rarer things to do with a connection sit behind one button, so a page of cards is not a wall of Remove, Block and
-                Report. The menu is named for the member, so each command reads in context ("Actions for Ada Lovelace", "Remove"). */}
-            <Menu label={`Actions for ${c.firstName} ${c.surname}`} iconOnly placement="bottom-end">
-              <MenuItem icon="flag" onSelect={() => onReport(c)}>
-                Report
-              </MenuItem>
-              <MenuSeparator />
-              <MenuItem icon="close" tone="danger" onSelect={() => onRemove(c)}>
-                Remove connection
-              </MenuItem>
-              <MenuItem icon="ban" tone="danger" onSelect={() => onBlock(c)}>
-                Block
-              </MenuItem>
-            </Menu>
-          </Panel>
-        </div>
+        <CardFrame key={c.connectionId}>
+          <MemberCard
+            member={c}
+            onClick={() => onOpen(c)}
+            footer={
+              <div className="flex items-start gap-2">
+                <div className="min-w-0 flex-1">
+                  {c.email ? (
+                    <EmailCopy email={c.email} name={c.firstName} />
+                  ) : (
+                    // Only reachable if the other account is mid-deletion:
+                    // the address is joined live from auth.users, never
+                    // snapshot, so it disappears the moment they do.
+                    <p className="py-2.5 text-small text-text-muted">
+                      This member&apos;s address is no longer available.
+                    </p>
+                  )}
+                </div>
+                {/* The rarer things to do with a connection sit behind one button, so a page of cards is not a wall of Remove, Block and
+                    Report. The menu is named for the member, so each command reads in context ("Actions for Ada Lovelace", "Remove"). */}
+                <Menu label={`Actions for ${c.firstName} ${c.surname}`} iconOnly placement="bottom-end">
+                  <MenuItem icon="flag" onSelect={() => onReport(c)}>
+                    Report
+                  </MenuItem>
+                  <MenuSeparator />
+                  <MenuItem icon="close" tone="danger" onSelect={() => onRemove(c)}>
+                    Remove connection
+                  </MenuItem>
+                  <MenuItem icon="ban" tone="danger" onSelect={() => onBlock(c)}>
+                    Block
+                  </MenuItem>
+                </Menu>
+              </div>
+            }
+          />
+        </CardFrame>
       ))}
     </div>
   );
@@ -748,61 +752,66 @@ function PendingTab({
       ) : (
         <div className={CARD_GRID}>
           {items.map((r) => (
-            <div key={r.connectionId} className="flex flex-col gap-2">
-              <CardFrame><MemberCard member={r} onClick={() => setOpen(r)} /></CardFrame>
-              <Panel tone="inset" size="sm" className="grid grid-cols-1 gap-3 p-3">
-                {r.note && (
-                  // Plain text, never HTML, and it never leaves the app —
-                  // the digest email carries names and counts only, so an
-                  // abusive note cannot reach an inbox.
-                  <blockquote className="rounded-lg bg-tint-2 px-3.5 py-3 text-body leading-relaxed text-text-secondary whitespace-pre-wrap break-words">
-                    {r.note}
-                  </blockquote>
-                )}
-                <div className="grid grid-cols-2 gap-2">
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    className="w-full"
-                    onClick={() => setAccepting(r)}
-                    aria-label={`Accept the request from ${r.firstName} ${r.surname}`}
-                  >
-                    Accept
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-full"
-                    onClick={() => setDeclining(r)}
-                    aria-label={`Decline the request from ${r.firstName} ${r.surname}`}
-                  >
-                    Decline
-                  </Button>
-                  {/* Block is its own control, never folded into decline.
-                      Buried inside a decline flow, people decline when
-                      they mean to block and the one signal that drives
-                      the reputation throttle goes quiet. */}
-                  <Button
-                    variant="dangerGhost"
-                    size="sm"
-                    className="w-full"
-                    onClick={() => setBlocking(r)}
-                    aria-label={`Block ${r.firstName} ${r.surname}`}
-                  >
-                    Block
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="w-full"
-                    onClick={() => setReporting(r)}
-                    aria-label={`Report ${r.firstName} ${r.surname}`}
-                  >
-                    Report
-                  </Button>
-                </div>
-              </Panel>
-            </div>
+            <CardFrame key={r.connectionId}>
+              <MemberCard
+                member={r}
+                onClick={() => setOpen(r)}
+                footer={
+                  <div className="grid grid-cols-1 gap-3">
+                    {r.note && (
+                      // Plain text, never HTML, and it never leaves the app —
+                      // the digest email carries names and counts only, so an
+                      // abusive note cannot reach an inbox.
+                      <blockquote className="rounded-lg bg-tint-2 px-3.5 py-3 text-body leading-relaxed text-text-secondary whitespace-pre-wrap break-words">
+                        {r.note}
+                      </blockquote>
+                    )}
+                    <div className="grid grid-cols-2 gap-2">
+                      <Button
+                        variant="primary"
+                        size="sm"
+                        className="w-full"
+                        onClick={() => setAccepting(r)}
+                        aria-label={`Accept the request from ${r.firstName} ${r.surname}`}
+                      >
+                        Accept
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full"
+                        onClick={() => setDeclining(r)}
+                        aria-label={`Decline the request from ${r.firstName} ${r.surname}`}
+                      >
+                        Decline
+                      </Button>
+                      {/* Block is its own control, never folded into decline.
+                          Buried inside a decline flow, people decline when
+                          they mean to block and the one signal that drives
+                          the reputation throttle goes quiet. */}
+                      <Button
+                        variant="dangerGhost"
+                        size="sm"
+                        className="w-full"
+                        onClick={() => setBlocking(r)}
+                        aria-label={`Block ${r.firstName} ${r.surname}`}
+                      >
+                        Block
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="w-full"
+                        onClick={() => setReporting(r)}
+                        aria-label={`Report ${r.firstName} ${r.surname}`}
+                      >
+                        Report
+                      </Button>
+                    </div>
+                  </div>
+                }
+              />
+            </CardFrame>
           ))}
         </div>
       )}
@@ -933,20 +942,25 @@ function SentTab({ page }: { page: RequestsPage<SentRequest> }) {
       ) : (
         <div className={CARD_GRID}>
           {items.map((r) => (
-            <div key={r.connectionId} className="flex flex-col gap-2">
-              <CardFrame><MemberCard member={r} onClick={() => setOpen(r)} /></CardFrame>
-              <Panel tone="inset" size="sm" className="p-3">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="w-full"
-                  onClick={() => setWithdrawing(r)}
-                  aria-label={`Withdraw request to ${r.firstName} ${r.surname}`}
-                >
-                  Withdraw request
-                </Button>
-              </Panel>
-            </div>
+            <CardFrame key={r.connectionId}>
+              <MemberCard
+                member={r}
+                onClick={() => setOpen(r)}
+                footer={
+                  <div className="grid">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="w-full"
+                      onClick={() => setWithdrawing(r)}
+                      aria-label={`Withdraw request to ${r.firstName} ${r.surname}`}
+                    >
+                      Withdraw request
+                    </Button>
+                  </div>
+                }
+              />
+            </CardFrame>
           ))}
         </div>
       )}
@@ -1049,8 +1063,9 @@ function LoadMore({
  * own grid track, and the page would then scroll sideways; the frame (same 14 px corner as the card)
  * keeps whatever does not fit inside the cell.
  */
+// grid, so the card fills its cell and a row's cards end level, each with its foot at the bottom
 function CardFrame({ children }: { children: React.ReactNode }) {
-  return <div className="min-w-0 overflow-hidden rounded-xl">{children}</div>;
+  return <div className="grid min-w-0 overflow-hidden rounded-xl">{children}</div>;
 }
 
 /** What every empty list here says, and the one thing to do next: the directory. */

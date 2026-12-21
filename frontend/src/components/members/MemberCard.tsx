@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { Panel } from "@/components/ui/Panel";
@@ -34,16 +35,20 @@ export function MemberCard({
   member: m,
   onClick,
   dense = false,
+  footer,
 }: {
   // A committee member carries a title (e.g. "President"); every other card passes none.
   member: DirectoryMember & { committeeRole?: string | null };
   onClick: () => void;
   dense?: boolean;
+  /** What you can do with this person (a connection's address, a request's Accept): the card's foot, above its button like the
+   *  "Looking for" links, on a quiet band under a hairline. One card per person, not a card with a second box under it. */
+  footer?: ReactNode;
 }) {
   const name = `${m.firstName} ${m.surname}`;
   // The card is the panel; the button is its target. Nothing about either changes with state.
   return (
-    <Panel as="article" interactive>
+    <Panel as="article" interactive className={footer ? "flex flex-col" : undefined}>
       <button
         type="button"
         onClick={onClick}
@@ -52,8 +57,8 @@ export function MemberCard({
       />
 
       {dense ? (
-        // a committee title sits at the foot of the tile, so titles line up along a row whatever the course's length
-        <div className={`pointer-events-none relative z-[1] grid grid-cols-1 justify-items-center gap-3 px-3 pb-5 pt-6 text-center ${m.committeeRole ? "h-full grid-rows-[auto_1fr_auto]" : ""}`}>
+        // the tile's layout is .lm-membertile (components.css): a ring above the name, or beside it in a strip as narrow as a phone's
+        <div className="lm-membertile pointer-events-none relative z-[1]" data-titled={m.committeeRole ? "" : undefined}>
           <MemberPhoto member={m} size="xl" />
           <div className="w-full min-w-0">
             <p className="truncate font-display text-lead text-text-primary">{name}</p>
@@ -93,6 +98,10 @@ export function MemberCard({
             </Link>
           ))}
         </div>
+      )}
+
+      {footer && (
+        <div className="relative z-10 mt-auto rounded-b-[inherit] border-t border-border-subtle bg-bg-secondary p-3">{footer}</div>
       )}
     </Panel>
   );

@@ -50,6 +50,8 @@ type ButtonTabsBase<T extends string> = {
   variant?: TabsVariant;
   size?: TabsSize;
   fill?: boolean;
+  /** Scrolls sideways inside itself rather than wrapping (four labels with counts outgrow a phone). */
+  scroll?: boolean;
   /** Disables every item, e.g. while a navigation is in flight; the current one keeps its light. */
   disabled?: boolean;
   className?: string;
@@ -69,10 +71,11 @@ export function ButtonTabs<T extends string>({
   variant = "line",
   size = "md",
   fill = false,
+  scroll = false,
   disabled = false,
   className = "",
 }: ButtonTabsBase<T> & (CurrentTabs | PressedTabs)) {
-  const strip = tabsClass({ variant, size, fill, className });
+  const strip = tabsClass({ variant, size, fill, scroll, className });
   const buttons = items.map((item) => {
     const selected = item.value === value;
     return (

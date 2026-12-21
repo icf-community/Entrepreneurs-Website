@@ -290,7 +290,7 @@ export function FormDemo() {
           </Select>
         </Field>
         <div className="sm:col-span-2">
-          <Field label="City / region" hint="Required">
+          <Field label="City / region" required>
             <Input type="text" defaultValue="London" />
           </Field>
         </div>

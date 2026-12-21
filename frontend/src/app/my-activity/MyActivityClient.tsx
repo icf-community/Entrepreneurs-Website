@@ -19,11 +19,12 @@ import type { IconName } from "@/design-system/icons/names";
 
 type Tab = "all" | "opportunity" | "event" | "vc_grant";
 
+// The kind alone: each row says "Applied" or "Going" (a badge), so the tabs need not, and four short tabs stay on one line on a phone.
 const TAB_LABEL: Record<Tab, string> = {
   all:          "All",
-  opportunity:  "Applied — opportunities",
-  event:        "Going — events",
-  vc_grant:     "Applied — VCs & grants",
+  opportunity:  "Opportunities",
+  event:        "Events",
+  vc_grant:     "VCs & grants",
 };
 
 const KIND_BADGE: Record<ListingKind, string> = {
@@ -89,6 +90,7 @@ export default function MyActivityClient({ items }: { items: ActivityItem[] }) {
         }))}
         value={tab}
         onSelect={setTab}
+        scroll
       />
 
       {visible.length === 0 ? (

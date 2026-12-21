@@ -41,6 +41,7 @@ export default async function AdminUsersPage({
           when it is not a plain sentence, so the skeleton <div> is safe here. */}
       <AdminPageHeader
         title="Pending alumni profiles"
+        info="Each profile here is verified by hand."
         description={
           <Suspense fallback={<Skeleton className="h-3 w-32" />}>
             <PendingCount data={data} />

@@ -32,9 +32,9 @@ export const metadata: Metadata = {
 };
 
 const STATS = [
-  { value: "300+", label: "applicants" },
-  { value: "20", label: "teams selected" },
-  { value: "62%", label: "building in AI or HealthTech" },
+  { value: "300+", label: "Applicants" },
+  { value: "20", label: "Teams selected" },
+  { value: "62%", label: "Building in AI or HealthTech" },
 ];
 
 const TIMELINE = [

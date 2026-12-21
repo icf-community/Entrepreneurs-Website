@@ -117,6 +117,44 @@
   @media (max-width: 24rem) {
     .lm-tabs:not(.lm-tabs--segmented) > .lm-tab, .lm-tabs:not(.lm-tabs--segmented) > li > .lm-tab { --_px: 12px; }
   }
+  /* a strip whose labels can outgrow a phone (four tabs, each with a count) scrolls inside itself rather than wrapping: a second row reads
+     as a second set of tabs. The room below holds the current tab's point of light, which the scroll box would otherwise clip; the ring is
+     drawn inside each tab for the same reason. Where the strip really overflows, its cut-off end fades (a scroll timeline is inactive when
+     there is nothing to scroll, so a strip that fits keeps its hairline to the end). */
+  .lm-tabs--scroll {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+    scroll-padding-inline: 32px;
+    padding-bottom: 12px;
+    margin-bottom: -12px;
+  }
+  .lm-tabs--scroll::-webkit-scrollbar { display: none; }
+  .lm-tabs--scroll > .lm-tab, .lm-tabs--scroll > li { flex: none; }
+  .lm-tabs--scroll .lm-tab { --focus-offset: -3px; }
+  @supports (animation-timeline: scroll()) {
+    .lm-tabs--scroll {
+      animation: lm-tabs-edge linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+  /* an opaque stop is all a mask reads; the edge band starts outside the strip and slides in as the strip scrolls from one end to the other */
+  @keyframes lm-tabs-edge {
+    from {
+      mask-image: linear-gradient(to right, transparent, var(--color-star) 32px, var(--color-star) calc(100% - 32px), transparent);
+      mask-size: calc(100% + 32px) 100%;
+      mask-repeat: no-repeat;
+      mask-position: -32px 0;
+    }
+    to {
+      mask-image: linear-gradient(to right, transparent, var(--color-star) 32px, var(--color-star) calc(100% - 32px), transparent);
+      mask-size: calc(100% + 32px) 100%;
+      mask-repeat: no-repeat;
+      mask-position: 0 0;
+    }
+  }
+
   .lm-tabs--fill { display: flex; width: 100%; }
   .lm-tabs--fill::after { display: none; }
   .lm-tabs--fill > .lm-tab, .lm-tabs--fill > li { flex: 1 1 0; }

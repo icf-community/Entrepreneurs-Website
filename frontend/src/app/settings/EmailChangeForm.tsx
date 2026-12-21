@@ -219,11 +219,12 @@ export default function EmailChangeForm({
   return (
     <SettingsSection
       title="Change email address"
+      infoLabel="Why two codes"
+      info="Both are needed: the first confirms it's you, the second confirms you can read the new inbox."
       description={
         stage === "idle" ? (
           <>
-            We&apos;ll send a code to your old address and another to the new one. Both are needed:
-            the first confirms it&apos;s you, the second confirms you can read the new inbox.
+            We&apos;ll send a code to your old address and another to the new one.
             {role === "student" && " Student accounts must stay on an Imperial address."}
           </>
         ) : (

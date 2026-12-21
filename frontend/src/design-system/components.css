@@ -265,10 +265,24 @@
   /* A strip of five tiles (the newest members). Its columns come from its own width and are only ever 2, 3 or 5 across, because five tiles in four
      columns leave one alone on a row: two across below 33rem (2 + 2 + 1), three to 52rem (3 + 2), then all five. The tiles share each row, so a short
      last row stretches across instead of leaving a gap. */
-  .lm-tiles { container-type: inline-size; display: flex; flex-wrap: wrap; gap: 12px; }
+  .lm-tiles { container: lm-tiles / inline-size; display: flex; flex-wrap: wrap; gap: 12px; }
   .lm-tiles > * { flex: 1 1 calc(50% - 6px); min-width: 0; }
   @container (min-width: 33rem) { .lm-tiles > * { flex-basis: calc(33.333% - 8px); } }
   @container (min-width: 52rem) { .lm-tiles > * { flex-basis: calc(20% - 9.6px); } }
+
+  /* A member's tile (MemberCard dense): the ring above the name, centred. A committee title sits at the tile's foot, so titles line up
+     along a row whatever the course's length. In a strip as narrow as a phone's, two tiles a row was a screen of tall cards for five
+     people: there each tile is a row of a list, the ring beside the words. */
+  .lm-membertile { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 12px; padding: 24px 12px 20px; text-align: center; }
+  .lm-membertile[data-titled] { height: 100%; grid-template-rows: auto 1fr auto; }
+  @container lm-tiles (max-width: 24rem) {
+    .lm-tiles > * { flex-basis: 100%; }
+    .lm-membertile { grid-template-columns: auto minmax(0, 1fr); justify-items: start; align-items: center; column-gap: 16px; row-gap: 6px; padding: 12px 16px; text-align: start; }
+    .lm-membertile[data-titled] { grid-template-rows: auto auto; }
+    /* [data-size] outranks the xl ring in data.css, which loads after this file in the same layer */
+    .lm-membertile > .lm-avatar[data-size] { --_d: 56px; }
+    .lm-membertile[data-titled] > .lm-avatar { grid-row: span 2; }
+  }
 
   /* ── Entry: one row of a list (a member, a listing, a notification): glyph, words, a trailing control. ─────── */
   .lm-entry {

@@ -293,7 +293,7 @@ function MemberRow({
     <TR>
       <TD label="Name" primary>{m.firstName} {m.surname}</TD>
       <TD label="Email" wide empty={!m.email}>{m.email ?? <span className="text-text-muted">—</span>}</TD>
-      <TD label="Role">{m.role}</TD>
+      <TD label="Role">{m.role.charAt(0).toUpperCase() + m.role.slice(1)}</TD>
       <TD label="Status">
         <Badge tone={STATUS_TONE[m.status]} dot>{STATUS_LABEL[m.status]}</Badge>
       </TD>

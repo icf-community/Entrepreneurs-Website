@@ -49,7 +49,8 @@ export default function IngestionToggle({ initial }: { initial: IngestionStatus 
     <Section
       rule
       title="GitHub / CV ingestion"
-      description="Pauses new CV parsing, new GitHub connections, and the weekly GitHub rescan — a fast stop for new AI spend. Files, connections and picks a member already has stay untouched and visible either way."
+      infoLabel="What pausing ingestion does"
+      info="Pauses new CV parsing, new GitHub connections, and the weekly GitHub rescan — a fast stop for new AI spend. Files, connections and picks a member already has stay untouched and visible either way."
     >
       {error && <ErrorBanner>{error}</ErrorBanner>}
       <Panel tone={status.enabled ? "default" : "danger"} className="flex flex-wrap items-center gap-x-4 gap-y-3 p-4 sm:px-5">

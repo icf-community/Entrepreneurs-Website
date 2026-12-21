@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { ReactNode } from "react";
+import { InfoTip } from "./Tooltip";
 
 // ════════════════════════════════════════════════════════════════════
 // Foundry · Section (Lumen)
@@ -8,8 +9,9 @@ import type { ReactNode } from "react";
 // settings pages hand-wrote this over and over (`mt-12 rule-draw pt-6` and a
 // small label above the content); the spacing and the heading had drifted. A
 // Section is a labelled landmark: its title is the heading that names it
-// (aria-labelledby), `description` is one line under the title, and `actions`
-// sit at the right of the title row.
+// (aria-labelledby), `description` is one line under the title, `info` is what
+// it would otherwise explain there (an InfoTip after the title, as PageHead's),
+// and `actions` sit at the right of the title row.
 //
 //   level   2 (default, Funnel Display light at the title size) or 3 (regular,
 //           at the lead size). A page has one h1 (PageHead); Sections are
@@ -28,6 +30,8 @@ import type { ReactNode } from "react";
 export function Section({
   title,
   description,
+  info,
+  infoLabel = "About this section",
   actions,
   level = 2,
   rule = false,
@@ -37,6 +41,9 @@ export function Section({
 }: {
   title: ReactNode;
   description?: ReactNode;
+  /** The explanation a reader only needs once: behind an info button after the title. */
+  info?: ReactNode;
+  infoLabel?: string;
   actions?: ReactNode;
   level?: 2 | 3;
   rule?: boolean;
@@ -52,9 +59,20 @@ export function Section({
     <section id={id} aria-labelledby={headingId} className={`lm-section ${className}`.trim()} data-rule={rule || undefined}>
       <div className="lm-section__head">
         <div className="lm-section__titles">
-          <Heading id={headingId} className="lm-section__title" data-level={level === 3 ? "3" : undefined}>
-            {title}
-          </Heading>
+          {info ? (
+            <div className="flex items-center gap-3">
+              <Heading id={headingId} className="lm-section__title" data-level={level === 3 ? "3" : undefined}>
+                {title}
+              </Heading>
+              <InfoTip label={infoLabel} placement="bottom">
+                {info}
+              </InfoTip>
+            </div>
+          ) : (
+            <Heading id={headingId} className="lm-section__title" data-level={level === 3 ? "3" : undefined}>
+              {title}
+            </Heading>
+          )}
           {description ? <p className="lm-section__desc">{description}</p> : null}
         </div>
         {actions ? <div className="lm-section__actions">{actions}</div> : null}
