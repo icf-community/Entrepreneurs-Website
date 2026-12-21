@@ -11,6 +11,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Definition, DefinitionList } from "@/components/ui/DefinitionList";
 import { Panel } from "@/components/ui/Panel";
+import { memberSubtitle } from "@/components/members/memberSubtitle";
 import type { Affiliation } from "@/lib/intake/steps";
 
 type Member = {
@@ -83,10 +84,8 @@ export default function UserCard({ member }: { member: Member }) {
             )}
           </div>
           <p className="mt-1 text-small text-text-muted">
-            {/* a year nobody gave is left out, not drawn as a dash */}
-            {member.role === "alum"
-              ? (member.gradYear ? `Alum · grad ${member.gradYear}` : "Alum")
-              : (member.gradYear ? `Student · class of ${member.gradYear}` : "Student")}
+            {/* the words every member card uses; a year nobody gave is left out, not drawn as a dash */}
+            {memberSubtitle(member)}
             {" · submitted "}{submitted}
           </p>
           {member.course && (
@@ -136,7 +135,7 @@ function MemberDetails({ member }: { member: Member }) {
           {hasTags && (
             <div className="flex flex-wrap gap-1.5">
               {member.sectors.map((s) => (
-                <Badge key={`sec-${s}`} tone="lit">{s}</Badge>
+                <Badge key={`sec-${s}`}>{s}</Badge>
               ))}
               {member.skills.map((s) => (
                 <Badge key={`skl-${s}`}>{s}</Badge>

@@ -23,6 +23,7 @@ import { ConfirmDialog } from "@/components/connections/ConfirmDialog";
 import { AcceptDialog } from "@/components/connections/AcceptDialog";
 import { ReportDialog } from "@/components/connections/ReportDialog";
 import { invalidatePendingBadge } from "@/components/connections/pendingBadgeStore";
+import { usePendingCount } from "@/components/connections/PendingBadge";
 import {
   removeConnection,
   blockMember,
@@ -122,6 +123,11 @@ export default function ConnectionsClient({
   // from the other direction.
   const pageKey = `${tab}|${view}|${JSON.stringify(filters)}`;
 
+  // The Requests tab says how many are waiting from any tab, as the rail's badge does: the list's own total once it has
+  // loaded, the badge's cached count before that (only the open tab's list is fetched).
+  const badgeCount = usePendingCount();
+  const requestCount = pending?.total ?? badgeCount;
+
   return (
     <>
       {/* The tab lives in the URL so the digest email can link straight at
@@ -131,6 +137,7 @@ export default function ConnectionsClient({
         semantics="current"
         label="Connections views"
         value={tab}
+        scroll
         className="mb-6"
         items={[
           { value: "connections", label: "Your connections" },
@@ -139,10 +146,10 @@ export default function ConnectionsClient({
             label: (
               <>
                 Requests
-                {pending?.total ? (
+                {requestCount > 0 ? (
                   <>
                     {" "}
-                    <TabCount>({pending.total})</TabCount>
+                    <TabCount>· {requestCount}</TabCount>
                   </>
                 ) : null}
               </>
@@ -353,8 +360,7 @@ function ConnectionsFilterPanel({
           onClear={() => url.clear("role", "course", "sector", "skill", "gradMin", "gradMax")}
           resultCount={
             <>
-              {resultCount}
-              <span className="sr-only"> connections match</span>
+              {resultCount} {resultCount === 1 ? "connection" : "connections"}
             </>
           }
         >

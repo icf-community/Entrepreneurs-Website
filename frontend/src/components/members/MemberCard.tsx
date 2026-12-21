@@ -42,7 +42,7 @@ export function MemberCard({
   onClick: () => void;
   dense?: boolean;
   /** What you can do with this person (a connection's address, a request's Accept): the card's foot, above its button like the
-   *  "Looking for" links, on a quiet band under a hairline. One card per person, not a card with a second box under it. */
+   *  "Looking for" links, under a hairline. One card per person, not a card with a second box under it. */
   footer?: ReactNode;
 }) {
   const name = `${m.firstName} ${m.surname}`;
@@ -73,7 +73,8 @@ export function MemberCard({
             <MemberPhoto member={m} size="lg" />
             <div className="min-w-0">
               <p className="truncate font-display text-lead text-text-primary">{name}</p>
-              <p className="truncate text-small text-text-muted">{memberSubtitle(m)}</p>
+              {/* wraps rather than truncates, as the tile's does: a cut here took the year off "class of 2025" */}
+              <p className="break-words text-small text-text-muted">{memberSubtitle(m)}</p>
               {m.course && <p className="mt-0.5 line-clamp-2 break-words text-small text-text-secondary">{m.course}</p>}
             </div>
           </div>
@@ -92,7 +93,8 @@ export function MemberCard({
           {m.lookingFor.slice(0, MAX_LOOKING_FOR).map((lf) => (
             // The pill is small to look at and 40 px to hit: the link carries the padding.
             <Link key={lf.id} href={`/opportunities/${lf.id}`} className="group/role inline-flex min-w-0 max-w-full items-center py-2 no-underline">
-              <Badge tone="lit" className="min-w-0 max-w-full transition-colors duration-150 group-hover/role:bg-tint-3">
+              {/* a role this member is hiring for is a link, not a light: a directory of lit pills had a dozen lit things per screen */}
+              <Badge className="min-w-0 max-w-full transition-colors duration-150 group-hover/role:bg-tint-3">
                 <span className="truncate">{lf.role}</span>
               </Badge>
             </Link>
@@ -101,7 +103,7 @@ export function MemberCard({
       )}
 
       {footer && (
-        <div className="relative z-10 mt-auto rounded-b-[inherit] border-t border-border-subtle bg-bg-secondary p-3">{footer}</div>
+        <div className="relative z-10 mt-auto border-t border-border-subtle p-3">{footer}</div>
       )}
     </Panel>
   );

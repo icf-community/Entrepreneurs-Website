@@ -17,9 +17,9 @@ export default async function CommitteePage() {
     <AppShell active="committee" name={displayName} isAdmin={isAdmin}>
       <Page>
         <PageHead
-          title="The people running the Foundry"
-          infoLabel="How to browse"
-          info="Click a card for their full profile."
+          title="Meet the Committee"
+          infoLabel="About the committee"
+          info="The people running the Foundry. Click a card for their full profile."
           className="mb-8"
         />
 

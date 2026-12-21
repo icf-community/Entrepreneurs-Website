@@ -11,7 +11,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/Table";
 import { Textarea } from "@/components/ui/Textarea";
 import { Icon } from "@/design-system/icons/Icon";
-import { formatDate } from "@/lib/dates";
+import { formatDate, formatDateTime, formatMonthName } from "@/lib/dates";
+import { audienceLabel, type Audience } from "@/lib/listings/audience";
 import { approveEdit, declineEdit } from "./actions";
 import type { ListingEdit } from "@/lib/listings/edits";
 
@@ -40,7 +41,7 @@ import type { ListingEdit } from "@/lib/listings/edits";
 const KIND_LABEL: Record<ListingEdit["listingKind"], string> = {
   event: "Event",
   opportunity: "Opportunity",
-  vc_grant: "VC / grant",
+  vc_grant: "Grant or VC",
 };
 
 const PUBLIC_PATH: Record<ListingEdit["listingKind"], string> = {
@@ -56,9 +57,11 @@ type Props = {
   labels: Record<string, string>;
   /** Precomputed server-side so the diff and the emails agree. */
   changed: Record<string, string[]>;
+  /** Id → name for the fields stored as ids (skills, sectors). */
+  names: Record<string, Record<number, string>>;
 };
 
-export default function EditsReview({ items, labels, changed }: Props) {
+export default function EditsReview({ items, labels, changed, names }: Props) {
   if (items.length === 0) {
     return (
       <EmptyState icon="edit">
@@ -69,7 +72,7 @@ export default function EditsReview({ items, labels, changed }: Props) {
   return (
     <div className="divide-y divide-border-subtle">
       {items.map((e) => (
-        <EditCard key={e.id} edit={e} labels={labels} changed={changed[e.id] ?? []} />
+        <EditCard key={e.id} edit={e} labels={labels} changed={changed[e.id] ?? []} names={names} />
       ))}
     </div>
   );
@@ -79,10 +82,12 @@ function EditCard({
   edit,
   labels,
   changed,
+  names,
 }: {
   edit: ListingEdit;
   labels: Record<string, string>;
   changed: string[];
+  names: Props["names"];
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -150,10 +155,10 @@ function EditCard({
                   )}
                 </TD>
                 <TD label="Published now" className="whitespace-pre-wrap break-words text-text-muted">
-                  {render(edit.current[f])}
+                  {render(f, edit.current[f], names)}
                 </TD>
                 <TD label="Proposed" className="whitespace-pre-wrap break-words text-text-primary">
-                  {render(edit.proposed[f])}
+                  {render(f, edit.proposed[f], names)}
                 </TD>
               </TR>
             ))}
@@ -209,9 +214,25 @@ function EditCard({
   );
 }
 
-function render(v: unknown): string {
+// Stored values read the way the listing shows them: dates as dates, ids as
+// names, enum keys as words. Anything unknown falls through to its text.
+const VALUE_LABEL: Record<string, Record<string, string>> = {
+  location_type: { remote: "Remote", hybrid: "Hybrid", onsite: "Onsite" },
+  apply_method: { email: "Email", link: "Link" },
+  kind: { vc: "VC", grant: "Grant" },
+};
+
+function render(field: string, v: unknown, names: Props["names"]): string {
   if (v === null || v === undefined || v === "") return "—";
   if (typeof v === "boolean") return v ? "Yes" : "No";
-  if (Array.isArray(v)) return v.length ? v.join(", ") : "—";
-  return String(v);
+  if (Array.isArray(v)) {
+    // an id set, so in name order on both sides: what was added or removed is easy to spot
+    const lookup = names[field];
+    return v.length ? v.map((x) => lookup?.[x as number] ?? String(x)).sort((a, b) => a.localeCompare(b)).join(", ") : "—";
+  }
+  if (field === "event_at") return formatDateTime(String(v));
+  if (field === "deadline" || field === "application_deadline") return formatDate(String(v));
+  if (field === "start_month") return formatMonthName(Number(v));
+  if (field === "eligible_audience") return audienceLabel(v as Audience) ?? String(v);
+  return VALUE_LABEL[field]?.[String(v)] ?? String(v);
 }

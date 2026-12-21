@@ -19,9 +19,10 @@ export default async function NewOpportunityPage() {
       <Page width="page">
         <PageHead
           className="mb-8"
-          context={<Trail href="/opportunities" label="All opportunities" current="Post an opportunity" />}
-          title="Share a role with the network"
-          lede="Submissions go to the admin queue for review before they appear on the Opportunities tab."
+          context={<Trail href="/opportunities" label="All opportunities" />}
+          title="Post an opportunity"
+          infoLabel="What happens next"
+          info="Every submission is reviewed before it appears under Opportunities."
         />
 
         <OpportunityForm

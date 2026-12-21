@@ -185,6 +185,7 @@ turns, and the panel opens by the grid-rows trick, so its height animates withou
   listing cards keep running from the page's own effect keyed on its `open`); `defaultOpen` otherwise.
 - The card is a `Panel` (`tone`; a society event is not lit: its badge says so, and a lit card on every society listing broke the one-lit-thing rule) with `size="sm"` for tighter padding. The trigger's focus ring is drawn inside the card's
   edge (the `--focus-offset` the global ring reads), so it is never clipped.
+- **The listing cards** (`/opportunities`, `/events`, `/vcs`) key on the list's width (the list is the `@container`; the events and grants lists are an `lm-cards` grid): below 32rem, a phone's one column, the kind glyph goes (`@max-[32rem]:hidden` on the `Disc`), because the page already names the kind and the words need the room. A closed card shows at most four tags and a `+N` badge (the rest are in its visually hidden text and in the open card). The organiser or poster is a muted person glyph, not a face: it is a society or a team as often as a person. A list's count names what it counts ("8 events", "3 of 8 events", "2 connections"), never a bare number.
 - `Collapse` is the panel alone, for a separate button that is not the whole header (the AI result's "Why this match" / "Hide evidence"): keep
   `aria-expanded` and `aria-controls` on your own button and give the panel its `id`.
 

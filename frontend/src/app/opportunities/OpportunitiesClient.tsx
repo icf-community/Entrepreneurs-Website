@@ -33,6 +33,8 @@ import { createAiDraftHandoff } from "@/lib/ai/entryPoint";
 // board cost seconds of main thread on a mid-range phone (268 roles in the
 // 10k corpus). Only the first PAGE matches render; search still covers all.
 const PAGE = 30;
+/** Sector and skill pills a closed card shows before "+N". */
+const MAX_TAGS = 4;
 
 export default function OpportunitiesClient({
   // react-doctor-disable-next-line react-doctor/rerender-memo-with-default-value -- component is not wrapped in React.memo; rule's premise doesn't apply here
@@ -223,6 +225,15 @@ function OpportunityCard({
 
   const poster = `${o.postedBy.firstName} ${o.postedBy.surname}`;
 
+  // Sectors, then skills. A closed card shows the first few and a count of the rest (seven pills took four lines of a phone);
+  // opening it shows them all, and the role's own page always does. The count names the rest for a screen reader.
+  const tags = [
+    ...o.sectors.map((s) => ({ key: `sec-${s}`, label: s })),
+    ...o.skills.map((s) => ({ key: `skl-${s}`, label: s })),
+  ];
+  const shownTags = open ? tags : tags.slice(0, MAX_TAGS);
+  const moreTags = tags.slice(shownTags.length);
+
   return (
     <Disclosure
       id={`o-${o.id}`}
@@ -238,7 +249,8 @@ function OpportunityCard({
       accessory={<BookmarkButton bookmarked={bookmarked} onClick={onToggleBookmark} />}
       summary={
         <span className="flex items-start gap-4">
-          <Disc size="sm">
+          {/* every card on this list carries the same glyph: on a phone-wide list (the @container above) it gives its column back to the words */}
+          <Disc size="sm" className="@max-[32rem]:hidden">
             <Icon name="opportunities" size={18} />
           </Disc>
           {/* From 40rem of row the pay stands at the right, level with the title and beside the bookmark, so the row is one composition
@@ -250,14 +262,17 @@ function OpportunityCard({
               {audienceLabel(o.audience) && <> · {audienceLabel(o.audience)}</>}
             </span>
             <span className="data block text-small text-accent-light @min-[32rem]:col-start-2 @min-[32rem]:row-start-1 @min-[32rem]:max-w-[16rem] @min-[32rem]:text-right">{o.pay}</span>
-            {(o.sectors.length > 0 || o.skills.length > 0) && (
+            {tags.length > 0 && (
               <span className="mt-1 flex flex-wrap gap-1.5 @min-[32rem]:col-span-full">
-                {o.sectors.map((s) => (
-                  <Badge key={`sec-${s}`} tone="lit">{s}</Badge>
+                {shownTags.map((t) => (
+                  <Badge key={t.key}>{t.label}</Badge>
                 ))}
-                {o.skills.map((s) => (
-                  <Badge key={`skl-${s}`}>{s}</Badge>
-                ))}
+                {moreTags.length > 0 && (
+                  <Badge>
+                    +{moreTags.length}
+                    <span className="sr-only"> more: {moreTags.map((t) => t.label).join(", ")}</span>
+                  </Badge>
+                )}
               </span>
             )}
           </span>

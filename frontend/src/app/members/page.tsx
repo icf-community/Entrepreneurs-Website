@@ -59,7 +59,12 @@ export default async function CommunityPage({
     <AppShell active="members" name={displayName} isAdmin={isAdmin}>
       <Page>
         {/* The rail says where you are, so the head is the title alone. */}
-        <PageHead title="The Foundry directory" className="mb-8" />
+        <PageHead
+          title="Members"
+          infoLabel="About members"
+          info="The Foundry directory. Click a card for their full profile."
+          className="mb-8"
+        />
         <Suspense
           fallback={
             <>

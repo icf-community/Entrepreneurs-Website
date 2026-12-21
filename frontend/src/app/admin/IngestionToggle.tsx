@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Panel } from "@/components/ui/Panel";
 import { Section } from "@/components/ui/Section";
 import { ErrorBanner } from "@/components/forms/Banners";
+import { formatDateTime } from "@/lib/dates";
 import { setIngestionEnabled, type IngestionStatus } from "./actions";
 
 // ════════════════════════════════════════════════════════════════════
@@ -58,10 +59,10 @@ export default function IngestionToggle({ initial }: { initial: IngestionStatus 
           {status.enabled ? "Running" : "Paused"}
         </Badge>
         {status.lastChangedAt && (
-          // suppressHydrationWarning: this formats in the viewer's local time,
-          // which legitimately differs from whatever the server rendered.
-          <span className="text-small text-text-muted" suppressHydrationWarning>
-            Last changed {new Date(status.lastChangedAt).toLocaleString("en-GB")}
+          // London time in the site's one date format ("Mon, 21 Dec 2026, 10:14"),
+          // the same on the server and in the browser.
+          <span className="text-small text-text-muted">
+            Last changed <span className="data">{formatDateTime(status.lastChangedAt)}</span>
             {status.lastChangedBy ? ` by ${status.lastChangedBy}` : ""}
           </span>
         )}

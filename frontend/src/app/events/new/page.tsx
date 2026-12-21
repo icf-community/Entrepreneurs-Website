@@ -21,9 +21,10 @@ export default async function NewEventPage() {
       <Page width="page">
         <PageHead
           className="mb-8"
-          context={<Trail href="/events" label="All events" current="Post an event" />}
-          title="Share an event with the network"
-          lede="Submissions go to the admin queue for review before they appear on the Events tab."
+          context={<Trail href="/events" label="All events" />}
+          title="Post an event"
+          infoLabel="What happens next"
+          info="Every submission is reviewed before it appears under Events."
         />
 
         <EventForm

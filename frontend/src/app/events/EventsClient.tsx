@@ -12,7 +12,6 @@ import { recordListingEvent } from "@/lib/analytics";
 import { formatDateWeekday, formatTime } from "@/lib/dates";
 import type { FoundryEvent } from "@/lib/data/events";
 import { externalHref, mailtoHref } from "@/lib/safeUrl";
-import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Definition, DefinitionList } from "@/components/ui/DefinitionList";
@@ -106,8 +105,9 @@ export default function EventsClient({
         onClear={() => filters.clear("mode", "from", "to")}
         resultCount={
           <>
-            {filtered.length} of {items.length}
-            <span className="sr-only"> events shown</span>
+            {/* the count says what it counts: a bare "8 of 8" at the end of the row read as a stray number */}
+            {filtered.length === items.length ? items.length : `${filtered.length} of ${items.length}`}{" "}
+            {items.length === 1 ? "event" : "events"}
           </>
         }
       >
@@ -135,7 +135,9 @@ export default function EventsClient({
           {items.length === 0 ? "No upcoming events." : "No events match your search or filters."}
         </EmptyState>
       ) : (
-        <div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+        // the columns come from the room the list has (lm-cards), not the window: md:grid-cols-2 was keyed to the window beside the rail.
+        // The list is a container, so on a phone-wide list the cards drop the glyph every one of them repeats
+        <div className="@container lm-cards items-start">
           {filtered.slice(0, shown).map((e) => <EventCard key={e.id} ev={e} going={goingSet.has(e.id)} onDismiss={() => dismiss(e.id)} />)}
         </div>
       )}
@@ -184,24 +186,29 @@ function EventCard({ ev, going, onDismiss }: {
       openLabel="Hide details"
       summary={
         <span className="flex items-start gap-4">
-          <Disc size="sm">
+          {/* the container is the whole list (the lm-cards grid): one phone-wide column gives the glyph's room back to the words */}
+          <Disc size="sm" className="@max-[32rem]:hidden">
             <Icon name="events" size={18} />
           </Disc>
           <span className="grid min-w-0 flex-1 gap-1.5">
             <span className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
+              {/* the date as every other page writes it (formatDateTime: "Thu, 14 Jan 2027, 18:30"), the day in the accent */}
               <span className="data text-small text-accent-light">
-                {timeLabel} <span className="text-text-muted">· {dateLabel}</span>
+                {dateLabel}<span className="text-text-muted">, {timeLabel}</span>
               </span>
-              {ev.isSocietyEvent && <Badge tone="lit">Society event</Badge>}
+              {ev.isSocietyEvent && <Badge>Society event</Badge>}
             </span>
             <span className="block font-display text-lead text-text-primary">{ev.title}</span>
             <span className="mt-1 grid gap-2 text-small text-text-secondary">
-              <span className="flex items-center gap-2">
-                <Avatar name={ev.organiserName} size="xs" tone="lit" />
+              {/* who and where, each after a muted glyph in the same box, so both lines of text start at one x. The organiser is
+                  a society or a team as often as a person, so it takes a glyph, not a face (faces carry a person's hue) */}
+              <span className="flex items-start gap-2">
+                <span className="grid size-4 shrink-0 place-items-center text-text-muted">
+                  <Icon name="user" size={16} />
+                </span>
                 <span className="min-w-0">By {ev.organiserName}</span>
               </span>
               <span className="flex items-start gap-2">
-                {/* the same 20 px box as the avatar above it, so both lines of text start at one x (a bare 16 px icon put this one 4 px left) */}
                 <span className="grid size-4 shrink-0 place-items-center text-text-muted">
                   <Icon name={isOnline ? "video" : "pin"} size={16} />
                 </span>

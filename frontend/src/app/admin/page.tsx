@@ -69,7 +69,7 @@ export default async function AdminPage() {
             />
             <QueueStat
               href="/admin/vcs"
-              title="Pending VCs / grants"
+              title="Pending grants & VCs"
               count={counts.vcs}
             />
             <QueueStat
@@ -97,7 +97,7 @@ export default async function AdminPage() {
           <div className="flex flex-wrap gap-3">
             <CreateLink href="/admin/opportunities/new" label="Opportunity" />
             <CreateLink href="/admin/events/new" label="Event" />
-            <CreateLink href="/admin/vcs/new" label="VC / grant" />
+            <CreateLink href="/admin/vcs/new" label="Grant or VC" />
           </div>
         </Section>
 
@@ -126,20 +126,19 @@ export default async function AdminPage() {
 
 // One count and the queue it opens. The whole cell is the link (the title's own
 // link stretches over it), so the accessible name stays the title and the count
-// is read in its place in the list. A queue with something waiting is lit: the
-// number in warm ink and a point of light before the name; an empty one is quiet.
+// is read in its place in the list. A queue with something waiting shows its number in
+// full ink and an empty one is muted; the page's one lit thing is the total in the
+// head ("11 awaiting review"), so five lit cells under it would only repeat it.
 function QueueStat({ href, title, count }: { href: string; title: string; count: number }) {
   const waiting = count > 0;
   return (
     <Stat
       className="group transition-colors hover:bg-tint-1"
-      tone={waiting ? "lit" : "default"}
       label={
         <Link
           href={href}
           className="text-inherit no-underline after:absolute after:inset-0 after:content-[''] group-hover:text-text-primary"
         >
-          {waiting && <span aria-hidden className="mr-2 inline-block size-1.5 rounded-full bg-lit align-middle" />}
           {title}
         </Link>
       }

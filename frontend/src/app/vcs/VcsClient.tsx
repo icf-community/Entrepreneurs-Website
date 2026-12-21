@@ -11,7 +11,6 @@ import { MarkActionPill } from "@/components/MarkActionPill";
 import { recordListingEvent } from "@/lib/analytics";
 import { formatDate } from "@/lib/dates";
 import type { Vc, VcFilters } from "@/lib/data/vcs";
-import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { Disclosure } from "@/components/ui/Disclosure";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -57,7 +56,7 @@ export default function VcsClient({
   return (
     <>
       <SearchInput
-        label="Search VCs and grants"
+        label="Search grants & VCs"
         placeholder="Search by name, stage, or amount"
         value={queryDraft}
         onChange={setQueryDraft}
@@ -68,8 +67,7 @@ export default function VcsClient({
         onClear={() => url.clear("kind", "from", "to")}
         resultCount={
           <>
-            {matching}
-            <span className="sr-only"> listings shown</span>
+            {matching} {matching === 1 ? "listing" : "listings"}
           </>
         }
       >
@@ -106,7 +104,8 @@ export default function VcsClient({
             {matching === 0 ? "No listings yet." : "No listings match your search or filters."}
           </EmptyState>
         ) : (
-          <div className="lm-cards items-start">
+          // a container, so on a phone-wide list the cards drop the glyph every one of them repeats
+          <div className="@container lm-cards items-start">
             {visible.map((v) => <VcCard key={v.id} vc={v} applied={appliedSet.has(v.id)} onDismiss={() => dismiss(v.id)} />)}
           </div>
         )}
@@ -117,7 +116,7 @@ export default function VcsClient({
         page={filters.page}
         total={matching}
         pageSize={pageSize}
-        label="VCs & grants pages"
+        label="Grants & VCs pages"
       />
     </>
   );
@@ -157,7 +156,8 @@ function VcCard({ vc: v, applied, onDismiss }: {
       openLabel="Hide details"
       summary={
         <span className="flex items-start gap-4">
-          <Disc size="sm">
+          {/* the container is the whole list (the lm-cards grid): one phone-wide column gives the glyph's room back to the words */}
+          <Disc size="sm" className="@max-[32rem]:hidden">
             <Icon name="vcs" size={18} />
           </Disc>
           <span className="grid min-w-0 flex-1 gap-1.5">
@@ -169,13 +169,15 @@ function VcCard({ vc: v, applied, onDismiss }: {
             </span>
             <span className="block font-display text-lead text-text-primary">{v.name}</span>
             <span className="mt-1 grid gap-2 text-small text-text-secondary">
-              <span className="flex items-center gap-2">
-                <Avatar name={v.postedBy.firstName} size="xs" tone="lit" />
+              {/* who and how much, each after a muted glyph in the same box, so both lines of text start at one x */}
+              <span className="flex items-start gap-2">
+                <span className="grid size-4 shrink-0 place-items-center text-text-muted">
+                  <Icon name="user" size={16} />
+                </span>
                 <span className="min-w-0">Posted by {v.postedBy.firstName} {v.postedBy.surname}</span>
               </span>
               {(v.amount || v.stage) && (
                 <span className="flex items-start gap-2">
-                  {/* the same 20 px box as the avatar above it, so both lines of text start at one x (a bare 16 px icon put this one 4 px left) */}
                   <span className="grid size-4 shrink-0 place-items-center text-text-muted">
                     <Icon name="pound" size={16} />
                   </span>
@@ -188,7 +190,7 @@ function VcCard({ vc: v, applied, onDismiss }: {
       }
     >
       {stale ? (
-        <ListingGoneNotice kind="VC/grant" onDismiss={onDismiss} />
+        <ListingGoneNotice kind="grant or VC" onDismiss={onDismiss} />
       ) : (
         <div className="grid gap-5 pt-4">
           {checking && <p className="text-small text-text-muted">Loading latest details…</p>}

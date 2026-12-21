@@ -377,10 +377,11 @@
      the rule (the right edge when the actions sit beside the title, the left edge when they stack under it on a phone). */
   .lm-pagehead__actions > .lm-btn[data-variant="quiet"]:last-child { margin-inline-end: calc(var(--_px) * -0.6); }
   .lm-pagehead__actions > .lm-btn[data-variant="quiet"]:only-child { margin-inline-start: calc(var(--_px) * -0.6); }
-  /* on a phone a page's actions stack at full width, as a form's do (forms.css, .lm-actions), instead of a ragged run of pills of different widths */
+  /* on a phone a page's actions fill the width, never a ragged run of pills: two that fit share one row, and a pair that does not
+     wraps to a full-width button each (two stacked 50 px pills pushed a page's first card half a screen down) */
   @media (max-width: 30rem) {
     .lm-pagehead__actions { width: 100%; }
-    .lm-pagehead__actions > .lm-btn:not([data-variant="quiet"]) { flex: 1 1 100%; }   /* a quiet button is a text link with a ring: it stays as wide as its words */
+    .lm-pagehead__actions > .lm-btn:not([data-variant="quiet"]) { flex: 1 1 auto; }   /* a quiet button is a text link with a ring: it stays as wide as its words */
     .lm-pagehead__actions > .lm-btn[data-variant="quiet"]:first-child { margin-inline-start: calc(var(--_px) * -0.6); }
   }
 }

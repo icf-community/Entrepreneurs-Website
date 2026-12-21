@@ -28,7 +28,7 @@ export default async function AdminVcsPage() {
       <PageHead
         className="mb-8"
         context={<Trail href="/admin" label="Admin home" />}
-        title="Pending VCs & grants"
+        title="Pending grants & VCs"
         lede={`${pending.length} awaiting review.`}
         actions={
           <ButtonLink href="/admin/vcs/new" variant="ghost" size="sm" leading={<Icon name="plus" size={18} />}>

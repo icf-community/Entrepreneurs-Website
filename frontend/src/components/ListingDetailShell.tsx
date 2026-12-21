@@ -68,7 +68,7 @@ export default function ListingDetailShell({
 export function ListingGone({
   kind, backHref, backLabel,
 }: {
-  kind: "opportunity" | "event" | "VC/grant";
+  kind: "opportunity" | "event" | "grant or VC";
   backHref: string;
   backLabel: string;
 }) {

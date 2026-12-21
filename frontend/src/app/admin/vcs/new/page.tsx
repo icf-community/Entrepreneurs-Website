@@ -10,8 +10,8 @@ export default async function AdminNewVcPage() {
     <Page width="page" as="main">
       <PageHead
         className="mb-8"
-        context={<Trail href="/admin/vcs" label="Pending VCs & grants" />}
-        title="New VC / grant"
+        context={<Trail href="/admin/vcs" label="Pending grants & VCs" />}
+        title="New grant or VC"
         lede="Skips the approval queue — published immediately."
       />
 

@@ -9,5 +9,5 @@ export default function VcsError({
   error: Error & { digest?: string };
   retry: () => void;
 }) {
-  return <ShellError error={error} retry={retry} active="vcs" label="VCs and grants" />;
+  return <ShellError error={error} retry={retry} active="vcs" label="Grants & VCs" />;
 }

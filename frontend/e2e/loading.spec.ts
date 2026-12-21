@@ -25,7 +25,7 @@ test.describe("on a slow network", () => {
 
   for (const [label, from, heading] of [
     ["Connections", "/members", /^connections$/i],
-    ["Members", "/home", /directory/i],
+    ["Members", "/home", /^members$/i],
     ["Settings", "/members", /^settings$/i],
   ] as const) {
     test(`clicking ${label} shows feedback before the page arrives`, async ({ page }) => {

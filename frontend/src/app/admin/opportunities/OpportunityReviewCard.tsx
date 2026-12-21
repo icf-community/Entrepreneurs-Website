@@ -82,8 +82,8 @@ export default function OpportunityReviewCard({ opportunity: o }: { opportunity:
       as="article"
       size="sm"
       lazy
-      closedLabel="Show full details"
-      openLabel="Hide full details"
+      closedLabel="Show details"
+      openLabel="Hide details"
       summary={
         <span className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1">
           <span className="min-w-0">
@@ -179,7 +179,7 @@ function OpportunityDetails({ o, location, start, deadline }: {
           <Definition term="Tags">
             <span className="flex flex-wrap gap-1.5">
               {o.sectors.map((s) => (
-                <Badge key={`sec-${s}`} tone="lit">{s}</Badge>
+                <Badge key={`sec-${s}`}>{s}</Badge>
               ))}
               {o.skills.map((s) => (
                 <Badge key={`skl-${s}`}>{s}</Badge>

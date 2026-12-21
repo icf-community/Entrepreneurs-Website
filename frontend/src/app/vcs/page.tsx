@@ -62,8 +62,9 @@ export default async function VcsPage({
       name={displayName}
       isAdmin={isAdmin}
       justSubmitted={justSubmitted}
-      submittedKind="VC/grant"
-      title="Funding for Foundry founders"
+      submittedKind="grant or VC"
+      title="Grants & VCs"
+      info="Funding for Foundry founders: grants, programmes and investors. Suggest one and it is reviewed before it appears here."
       cta={{ href: "/vcs/new", label: "Suggest a VC or grant →" }}
     >
       <Suspense

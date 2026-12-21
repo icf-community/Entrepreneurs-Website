@@ -139,7 +139,7 @@ const ACTIVITY_TABS = [
   { value: "all", label: <>All <TabCount>· 12</TabCount></> },
   { value: "opportunity", label: <>Opportunities <TabCount>· 5</TabCount></> },
   { value: "event", label: <>Events <TabCount>· 4</TabCount></> },
-  { value: "vc_grant", label: <>VCs &amp; grants <TabCount>· 3</TabCount></> },
+  { value: "vc_grant", label: <>Grants &amp; VCs <TabCount>· 3</TabCount></> },
 ] as const;
 
 const LINK_TABS = [

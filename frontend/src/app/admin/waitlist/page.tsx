@@ -48,6 +48,7 @@ export default async function AdminWaitlistPage({ searchParams }: { searchParams
       <AdminPageHeader
         title="Waiting list"
         info="People who asked to hear when Foundry opens. At launch, email them once; each signs up for themselves."
+        actions={<WaitlistDownload disabled={!!error || total === 0} />}
       />
 
       {error ? (
@@ -61,9 +62,6 @@ export default async function AdminWaitlistPage({ searchParams }: { searchParams
               <Stat label="On the list" value={total.toLocaleString("en-GB")} />
               <Stat label="Joined in the last 7 days" value={(week.count ?? 0).toLocaleString("en-GB")} />
             </StatGrid>
-            <div>
-              <WaitlistDownload disabled={total === 0} />
-            </div>
           </section>
 
           {total === 0 ? (

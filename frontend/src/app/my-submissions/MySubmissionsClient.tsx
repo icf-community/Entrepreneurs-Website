@@ -78,7 +78,7 @@ export default function MySubmissionsClient({ opportunities, events, vcs }: Prop
     <div className="lm-sections">
       <ListingSection type="opportunity" label="Opportunities" items={opportunities} />
       <ListingSection type="event"       label="Events"        items={events} />
-      <ListingSection type="vc_grant"    label="VCs & grants"  items={vcs} />
+      <ListingSection type="vc_grant"    label="Grants & VCs"  items={vcs} />
     </div>
   );
 }

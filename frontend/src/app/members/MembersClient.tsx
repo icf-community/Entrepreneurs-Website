@@ -153,8 +153,8 @@ function MemberFilterPanel({
       onClear={() => url.clear("role", "course", "sector", "skill", "gradMin", "gradMax")}
       resultCount={
         <>
-          {matching === facets.total ? `${facets.total}` : `${matching} of ${facets.total}`}
-          <span className="sr-only"> members match</span>
+          {matching === facets.total ? `${facets.total}` : `${matching} of ${facets.total}`}{" "}
+          {facets.total === 1 ? "member" : "members"}
         </>
       }
     >

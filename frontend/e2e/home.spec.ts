@@ -99,7 +99,7 @@ test.describe("home", () => {
 
     await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 
-    for (const name of ["Events", "Opportunities", "VCs and Grants"]) {
+    for (const name of ["Events", "Opportunities", "Grants & VCs"]) {
       await expect(page.getByRole("heading", { name, exact: true })).toBeVisible();
     }
 
@@ -114,7 +114,7 @@ test.describe("home", () => {
     for (const [label, href] of [
       ["View all Events", "/events"],
       ["View all Opportunities", "/opportunities"],
-      ["View all VCs and Grants", "/vcs"],
+      ["View all Grants & VCs", "/vcs"],
     ] as const) {
       await expect(page.getByRole("link", { name: label })).toHaveAttribute("href", href);
     }
@@ -215,7 +215,7 @@ test.describe("home", () => {
     for (const [href, heading] of [
       [`/events/${dead}`, /no longer listed/i],
       [`/opportunities/${dead}`, /no longer listed/i],
-      [`/vcs/${dead}`, /no longer available/i],
+      [`/vcs/${dead}`, /no longer listed/i],
     ] as const) {
       const res = await page.goto(href);
       expect(res?.status(), `${href} should not 404`).toBe(200);
@@ -279,7 +279,7 @@ test.describe("home", () => {
     // distinct pages and neither has swallowed the other.
     await page.goto("/community");
     await expect(page).toHaveURL(/\/community$/);
-    await expect(page.getByRole("heading", { name: /happening/i })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Community", level: 1 })).toBeVisible();
 
     // Filtered directory views are links people have already shared, so the
     // query has to survive on the route that still owns those filters.
