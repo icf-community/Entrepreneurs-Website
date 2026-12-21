@@ -4,6 +4,7 @@ import "./globals.css";
 import { PostHogProvider } from "@/components/analytics/PostHogProvider";
 import { ToastProvider } from "@/components/ui/Toast";
 import { SITE_URL, SITE_NAME } from "@/lib/structuredData";
+import { THEME_SCRIPT } from "@/lib/theme";
 
 // Canonical host: the apex 307-redirects to www, so www is the indexable origin.
 
@@ -59,10 +60,16 @@ export const metadata: Metadata = {
   },
 };
 
-// Matches --color-bg-primary (the void in tokens.css, oklch(0.13 0.016 255)) so
-// mobile browser chrome blends into the page instead of framing it in white.
+// The page's own field in each sky (--color-void in tokens.css: oklch(0.13 0.016 255) by night, oklch(0.982 0.0045 85) by day), so
+// mobile browser chrome blends into the page instead of framing it. It follows the device; a visitor who chose the other sky keeps
+// the device's bar colour, which is the browser's to draw.
+const NIGHT_FIELD = "#04080d";
+const DAY_FIELD = "#faf9f6";
 export const viewport: Viewport = {
-  themeColor: "#04080d",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: DAY_FIELD },
+    { media: "(prefers-color-scheme: dark)", color: NIGHT_FIELD },
+  ],
 };
 
 // Origins the app opens a connection to on nearly every page. Warming the
@@ -105,7 +112,13 @@ const PRECONNECT_ORIGINS = [
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${funnel.variable} ${host.variable}`} data-scroll-behavior="smooth">
+    // suppressHydrationWarning on <html>: THEME_SCRIPT sets data-theme and data-theme-choice on it before React arrives, by design.
+    <html lang="en" className={`${funnel.variable} ${host.variable}`} data-scroll-behavior="smooth" suppressHydrationWarning>
+      <head>
+        {/* Which sky the page wears, decided before the first paint (lib/theme.ts). Inline on purpose: a script that waited for the bundle
+            would show the night to a visitor who chose the day, then switch. Allowed by its hash under the nonce policy (lib/csp.ts). */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body suppressHydrationWarning>
         {/* The night behind every page: one fixed layer of CSS (surfaces.css). */}
         <div className="atmosphere" aria-hidden="true" />

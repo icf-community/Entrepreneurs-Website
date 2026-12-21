@@ -40,7 +40,6 @@ export default async function AdminUsersPage({
       {/* The count streams in beside the header; PageHead takes a block lede
           when it is not a plain sentence, so the skeleton <div> is safe here. */}
       <AdminPageHeader
-        eyebrow="Admin · review queue"
         title="Pending alumni profiles"
         description={
           <Suspense fallback={<Skeleton className="h-3 w-32" />}>

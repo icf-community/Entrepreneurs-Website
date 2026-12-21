@@ -55,7 +55,6 @@ export default async function OpportunitiesPage({
       isAdmin={isAdmin}
       justSubmitted={justSubmitted}
       submittedKind="opportunity"
-      eyebrow="Opportunities"
       title="Roles from the Foundry network"
       summary={
         <Suspense fallback={<Skeleton className="h-5 w-36" />}>

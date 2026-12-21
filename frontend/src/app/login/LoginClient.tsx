@@ -26,6 +26,7 @@ import { Disc } from "@/design-system/icons/Disc";
 import { Glyph } from "@/design-system/icons/Glyph";
 import { Icon } from "@/design-system/icons/Icon";
 import { Roundel } from "@/design-system/logo/Roundel";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { AFFILIATIONS, NON_STUDENT_AFFILIATIONS, type Affiliation } from "@/lib/intake/steps";
 import { friendlyAuthError } from "@/lib/auth/hooks/authErrorText";
 import { useStudentAuth } from "@/lib/auth/hooks/useStudentAuth";
@@ -276,6 +277,10 @@ export default function LoginClient() {
           <Roundel size={48} label="Imperial Entrepreneurs" className="text-star" />
         </Link>
       </header>
+      {/* The theme switch, top right at every size: level with the roundel on a phone, alone in the corner beside the big mark on a desktop. */}
+      <div className="absolute right-[var(--gutter)] top-6 z-20">
+        <ThemeToggle />
+      </div>
 
       {/* Main. Anchored from the top, not centred: the card's height changes with the tab and the door (a short chooser, a long form), and a
           centred block moved the title and the tabs 19 to 33 px under the pointer each time. The top space depends on the screen, never on the content. */}
@@ -286,10 +291,9 @@ export default function LoginClient() {
           <div className="w-full max-w-[460px]">
             <AuthHeading mode={mode} track={track} />
 
-            {/* Card. The Sign up / Log in switch sits at its head: returning users kept
-                missing the small "Already have an account? Sign in" link at the foot, so
-                the mode switch is offered here as two buttons too; the foot link stays
-                for anyone who scrolls down expecting it there. */}
+            {/* Card. The Sign up / Log in switch sits at its head, and only there: returning users
+                missed the small "Already have an account? Sign in" link that used to sit at the foot,
+                and the two said the same thing twice. */}
             <FormSection className="mt-6">
               <ModeToggle mode={mode} onSwitch={switchMode} />
 
@@ -332,20 +336,6 @@ export default function LoginClient() {
                 captcha={captcha}
               />
 
-              {/* Toggle */}
-              <div className="border-t border-border-subtle pt-5 text-center">
-                <p className="text-body text-text-muted">
-                  {mode === "signup" ? "Already have an account?" : "Don't have an account?"}{" "}
-                  <Button
-                    type="button"
-                    variant="quiet"
-                    size="sm"
-                    onClick={() => switchMode(mode === "signup" ? "signin" : "signup")}
-                  >
-                    {mode === "signup" ? "Sign in" : "Sign up"}
-                  </Button>
-                </p>
-              </div>
             </FormSection>
           </div>
         </div>

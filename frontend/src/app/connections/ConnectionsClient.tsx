@@ -7,11 +7,13 @@ import SearchableMultiSelect from "@/components/forms/SearchableMultiSelect";
 import { useUrlFilters, useSearchDraft } from "@/lib/filters/useUrlFilters";
 import { SearchInput, FilterPanel, ChipGroup, RangeFilter } from "@/components/filters/FilterBar";
 import { Button } from "@/components/ui/Button";
+import { InfoTip } from "@/components/ui/Tooltip";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { ButtonTabs, TabCount } from "@/components/ui/Tabs";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Notice } from "@/components/ui/Notice";
 import { Panel } from "@/components/ui/Panel";
+import { Menu, MenuItem, MenuSeparator } from "@/components/ui/Popover";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { ErrorBanner } from "@/components/forms/Banners";
 import type { IconName } from "@/design-system/icons/names";
@@ -574,43 +576,33 @@ function ConnectionsCardGrid({
       {items.map((c) => (
         <div key={c.connectionId} className="flex flex-col gap-2">
           <CardFrame><MemberCard member={c} onClick={() => onOpen(c)} /></CardFrame>
-          <Panel tone="inset" size="sm" className="grid grid-cols-1 gap-3 p-3">
-            {c.email ? (
-              <EmailCopy email={c.email} name={c.firstName} />
-            ) : (
-              // Only reachable if the other account is mid-deletion:
-              // the address is joined live from auth.users, never
-              // snapshot, so it disappears the moment they do.
-              <p className="text-small text-text-muted">
-                This member&apos;s address is no longer available.
-              </p>
-            )}
-            <div className="flex flex-wrap items-center gap-2">
-              <Button
-                variant="dangerGhost"
-                size="sm"
-                onClick={() => onRemove(c)}
-                aria-label={`Remove your connection with ${c.firstName} ${c.surname}`}
-              >
-                Remove
-              </Button>
-              <Button
-                variant="dangerGhost"
-                size="sm"
-                onClick={() => onBlock(c)}
-                aria-label={`Block ${c.firstName} ${c.surname}`}
-              >
-                Block
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => onReport(c)}
-                aria-label={`Report ${c.firstName} ${c.surname}`}
-              >
-                Report
-              </Button>
+          <Panel tone="inset" size="sm" className="flex items-start gap-2 p-3">
+            <div className="min-w-0 flex-1">
+              {c.email ? (
+                <EmailCopy email={c.email} name={c.firstName} />
+              ) : (
+                // Only reachable if the other account is mid-deletion:
+                // the address is joined live from auth.users, never
+                // snapshot, so it disappears the moment they do.
+                <p className="py-2.5 text-small text-text-muted">
+                  This member&apos;s address is no longer available.
+                </p>
+              )}
             </div>
+            {/* The rarer things to do with a connection sit behind one button, so a page of cards is not a wall of Remove, Block and
+                Report. The menu is named for the member, so each command reads in context ("Actions for Ada Lovelace", "Remove"). */}
+            <Menu label={`Actions for ${c.firstName} ${c.surname}`} iconOnly placement="bottom-end">
+              <MenuItem icon="flag" onSelect={() => onReport(c)}>
+                Report
+              </MenuItem>
+              <MenuSeparator />
+              <MenuItem icon="close" tone="danger" onSelect={() => onRemove(c)}>
+                Remove connection
+              </MenuItem>
+              <MenuItem icon="ban" tone="danger" onSelect={() => onBlock(c)}>
+                Block
+              </MenuItem>
+            </Menu>
           </Panel>
         </div>
       ))}
@@ -949,7 +941,7 @@ function SentTab({ page }: { page: RequestsPage<SentRequest> }) {
                   size="sm"
                   className="w-full"
                   onClick={() => setWithdrawing(r)}
-                  aria-label={`Withdraw your request to ${r.firstName} ${r.surname}`}
+                  aria-label={`Withdraw request to ${r.firstName} ${r.surname}`}
                 >
                   Withdraw request
                 </Button>
@@ -1020,11 +1012,9 @@ function ViewToggle({ view, url }: { view: View; url: ReturnType<typeof useUrlFi
         ]}
         onSelect={(next) => url.apply({ view: next === "cards" ? null : next, cursor: null })}
       />
-      <p className="text-small text-text-muted">
-        {view === "graph"
-          ? "Your connections, grouped. Email addresses are on the cards."
-          : "The list, with each person's email address."}
-      </p>
+      <InfoTip label="About the two views">
+        Cards is the list, with each person&apos;s email address. Network is your connections, grouped; the email addresses are on the cards.
+      </InfoTip>
     </div>
   );
 }

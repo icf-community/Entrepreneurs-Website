@@ -1,9 +1,8 @@
 import { listTaxonomy } from "@/lib/data/taxonomy";
 import OpportunityForm from "@/app/opportunities/new/OpportunityForm";
 import { requireAdminPage } from "@/lib/auth/guard";
-import { ButtonLink } from "@/components/ui/ButtonLink";
 import { PageHead } from "@/components/ui/PageHead";
-import { Icon } from "@/design-system/icons/Icon";
+import { Trail } from "@/components/ui/Trail";
 import { Page } from "@/components/ui/Page";
 
 export default async function AdminNewOpportunityPage() {
@@ -15,14 +14,9 @@ export default async function AdminNewOpportunityPage() {
     <Page width="page" as="main">
       <PageHead
         className="mb-8"
-        context="Admin · direct publish"
+        context={<Trail href="/admin/opportunities" label="Pending opportunities" />}
         title="New opportunity"
         lede="Skips the approval queue — published immediately."
-        actions={
-          <ButtonLink href="/admin/opportunities" variant="quiet" size="sm" leading={<Icon name="arrow-left" size={18} />}>
-            Back to queue
-          </ButtonLink>
-        }
       />
 
       <OpportunityForm

@@ -187,14 +187,14 @@ test.describe("member pages that read per-user data", () => {
   test("/my-activity lists what this member marked as applied", async ({ page }) => {
     const res = await page.goto("/my-activity");
     expect(res?.status()).toBeLessThan(400);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("applied to or are going to");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("My activity");
     await expect(page.getByText(OPP)).toBeVisible();
   });
 
   test("/calendar shows an upcoming event", async ({ page }) => {
     const res = await page.goto("/calendar");
     expect(res?.status()).toBeLessThan(400);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("Events, opportunity deadlines");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("Calendar");
     await expect(page.getByText(EVENT).first()).toBeVisible();
   });
 });

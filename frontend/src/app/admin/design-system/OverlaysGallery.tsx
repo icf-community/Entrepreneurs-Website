@@ -330,7 +330,7 @@ export function OverlaysGallery() {
               <Skeleton className="h-6 w-20 rounded-full" />
               <Skeleton className="h-11 w-28 rounded-full" />
             </div>
-            <PageHeaderSkeleton className="mb-0" />
+            <PageHeaderSkeleton context lede className="mb-0" />
             <FilterBarSkeleton />
             <CardGridSkeleton count={3} />
             <RowListSkeleton count={2} />

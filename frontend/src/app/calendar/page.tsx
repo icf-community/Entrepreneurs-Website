@@ -94,7 +94,7 @@ export default async function CalendarPage() {
     <AppShell active="calendar" name={displayName} isAdmin={isAdmin}>
       <Page>
         {/* The month grid is the one dense table on the site, so the column is the widest one. */}
-        <PageHead context="Your calendar" title="Events, opportunity deadlines, and VC deadlines" className="mb-8" />
+        <PageHead title="Calendar" info="Events, opportunity deadlines and VC deadlines: the ones you've marked as going or applied, and the ones you've posted." infoLabel="What's on your calendar" className="mb-8" />
         <CalendarClient items={items} />
       </Page>
     </AppShell>

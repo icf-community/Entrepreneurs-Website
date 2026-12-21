@@ -58,7 +58,7 @@ bulk actions are a real usage scene, not an edge case.
 
 - Three listing types share one generic pipeline: opportunities, events, VC/grants.
 - Admin review queues with bulk approve/reject, paged in Postgres.
-- The whole app is dark-only and declares `color-scheme: dark`.
+- Two themes, night (dark) and day (light): the app follows the device until a member picks one, and declares the matching `color-scheme`. The landing page's scene repaints in place when the theme changes.
 - Strict enforce-mode nonce CSP built in middleware — **any new script, style or
   WebGL surface must work under it, and inline script needs the nonce**.
 - Upstash free tier: cache and rate limiter share one database and a 500K

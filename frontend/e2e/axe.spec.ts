@@ -42,8 +42,11 @@ async function scan(page: Page, path: string) {
     .map((v) => `${v.id} (${v.impact}) ×${v.nodes.length}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(" | ")}`);
 }
 
+// The site wears the device's sky, and a browser here asks for the day (Playwright's default colour scheme is light), so the night is
+// scanned on its own: every page at desktop size in both skies, and on a phone in the day.
 const VIEWPORTS = [
   { name: "desktop", use: {} },
+  { name: "desktop, night", use: { colorScheme: "dark" } },
   { name: "phone", use: { viewport: devices["Pixel 7"].viewport, isMobile: true, hasTouch: true } },
 ] as const;
 

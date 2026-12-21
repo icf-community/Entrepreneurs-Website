@@ -1,9 +1,8 @@
 import { posterName } from "@/lib/data/profiles";
 import EventForm from "@/app/events/new/EventForm";
 import { requireAdminPage } from "@/lib/auth/guard";
-import { ButtonLink } from "@/components/ui/ButtonLink";
 import { PageHead } from "@/components/ui/PageHead";
-import { Icon } from "@/design-system/icons/Icon";
+import { Trail } from "@/components/ui/Trail";
 import { Page } from "@/components/ui/Page";
 
 export default async function AdminNewEventPage() {
@@ -15,14 +14,9 @@ export default async function AdminNewEventPage() {
     <Page width="page" as="main">
       <PageHead
         className="mb-8"
-        context="Admin · direct publish"
+        context={<Trail href="/admin/events" label="Pending events" />}
         title="New event"
         lede="Skips the approval queue — published immediately."
-        actions={
-          <ButtonLink href="/admin/events" variant="quiet" size="sm" leading={<Icon name="arrow-left" size={18} />}>
-            Back to queue
-          </ButtonLink>
-        }
       />
 
       <EventForm

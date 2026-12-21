@@ -23,9 +23,8 @@ export default async function AdminBannerPage() {
   return (
     <Page width="page" as="main">
       <AdminPageHeader
-        eyebrow="Admin"
         title="Site banner"
-        description="One message shown across the site, including the sign-in page. Use it when something is broken or slow."
+        info="One message shown across the site, including the sign-in page. Use it when something is broken or slow."
       />
 
       <BannerForm

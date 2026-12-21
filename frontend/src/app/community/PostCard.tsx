@@ -11,6 +11,7 @@ import { closeDialog } from "@/components/ui/dialogCloser";
 import { Panel } from "@/components/ui/Panel";
 import { Select } from "@/components/ui/Select";
 import { Textarea } from "@/components/ui/Textarea";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { Field } from "@/components/forms/Field";
 import { Icon } from "@/design-system/icons/Icon";
 import { REPORT_CATEGORIES } from "@/lib/validation/posts";
@@ -212,24 +213,37 @@ export function PostFooterActions({
   // A listing-sourced post has nothing to like or report, and only an admin can remove it: no controls, no footer.
   if (!isMember && !(isAdmin && !isAuthor)) return null;
   return (
-    <footer className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border-subtle pt-4">
+    <footer className="mt-5 flex flex-wrap items-center gap-x-3 gap-y-2">
       {/* The optimistic count stays visible while the request runs; a
           spinner in its place hid the very number that changed (B7). A like
-          is a toggle, so it is a chip: it lights, with a tick, once it is on. */}
+          is a toggle, so it is a chip: it lights, with a tick, once it is on.
+          It shows the star and the count; the words ("Like (6)", "Liked (7)")
+          are its accessible name. */}
       {isMember && (isAuthor ? (
         <span className="tnum inline-flex items-center gap-2 px-1 text-body text-text-muted">
           <Icon name="star" size={16} />
           {likeCount === 1 ? "1 like" : `${likeCount} likes`}
         </span>
       ) : (
-        <Chip pressed={liked} onClick={onToggleLike}>
-          {liked ? "Liked" : "Like"} ({likeCount})
+        // the name is set whole: words split across a flex row are read with spaces between them ("Like ( 6 )")
+        <Chip pressed={liked} onClick={onToggleLike} size="sm" aria-label={`${liked ? "Liked" : "Like"} (${likeCount})`}>
+          <span className="tnum inline-flex items-center gap-1.5">
+            <Icon name={liked ? "star-filled" : "star"} size={16} />
+            {likeCount}
+          </span>
         </Chip>
       ))}
       <div className="ml-auto flex flex-wrap items-center gap-2">
         {isAuthor && <PostAction kind="delete" onOpen={onOpenDialog} />}
         {isAdmin && !isAuthor && <PostAction kind="remove" onOpen={onOpenDialog} />}
-        {isMember && !isAuthor && <PostAction kind="report" onOpen={onOpenDialog} />}
+        {isMember && !isAuthor && (
+          // reporting is rare and never the point of a post: a quiet flag, named by its tooltip
+          <Tooltip content="Report this post">
+            <button type="button" className="lm-iconbtn" aria-label="Report" onClick={() => onOpenDialog("report")}>
+              <Icon name="flag" size={18} />
+            </button>
+          </Tooltip>
+        )}
       </div>
     </footer>
   );
@@ -238,7 +252,6 @@ export function PostFooterActions({
 const ACTIONS = {
   delete: { label: "Delete", variant: "dangerGhost", icon: "trash" },
   remove: { label: "Delete post", variant: "danger", icon: "trash" },
-  report: { label: "Report", variant: "ghost", icon: "flag" },
 } as const;
 
 function PostAction({ kind, onOpen }: { kind: keyof typeof ACTIONS; onOpen: (dialog: keyof typeof ACTIONS) => void }) {

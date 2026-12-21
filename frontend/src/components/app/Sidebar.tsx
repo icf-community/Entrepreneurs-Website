@@ -9,6 +9,7 @@ import { UnreadBadge } from "@/components/notifications/UnreadBadge";
 import { Icon } from "@/design-system/icons/Icon";
 import type { IconName } from "@/design-system/icons/names";
 import { Roundel } from "@/design-system/logo/Roundel";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { MESSAGING_ENABLED } from "@/lib/features";
 import { LinkPending } from "./LinkPending";
 
@@ -261,12 +262,13 @@ function NavRow({
   );
 }
 
-// ─── Brand + collapse toggle ────────────────────────────────────────
+// ─── Brand, theme switch + collapse toggle ──────────────────────────
 // The brand is the roundel alone: the lockup is ~5:1, which does not fit a
 // rail with a control beside it, and a word set beside the roundel is not a
-// lockup. Collapsed, the toggle sits under it. On the phone's drawer the
-// collapse control becomes a close control, and takes focus when the drawer
-// opens.
+// lockup. Beside it, the two controls of the rail itself: the sky (light or
+// dark) and the collapse. Collapsed, they stack under it. On the phone's
+// drawer the collapse control becomes a close control, and takes focus when
+// the drawer opens.
 function SidebarHeader({
   collapsed, onToggle, onClose, onNavigate,
 }: {
@@ -291,21 +293,24 @@ function SidebarHeader({
       <Link href="/home" className="lm-rail__brand" onClick={onNavigate}>
         <Roundel size={48} label="Imperial Entrepreneurs" />
       </Link>
-      {drawer ? (
-        <button ref={closeRef} type="button" onClick={onClose} aria-label="Close navigation" className="lm-iconbtn">
-          <Icon name="close" size={18} />
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={onToggle}
-          aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
-          aria-expanded={!collapsed}
-          className="lm-iconbtn lm-rail__toggle"
-        >
-          <Icon name={collapsed ? "chevron-right" : "chevron-left"} size={18} />
-        </button>
-      )}
+      <div className="lm-rail__controls">
+        <ThemeToggle />
+        {drawer ? (
+          <button ref={closeRef} type="button" onClick={onClose} aria-label="Close navigation" className="lm-iconbtn">
+            <Icon name="close" size={18} />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={onToggle}
+            aria-label={collapsed ? "Expand navigation" : "Collapse navigation"}
+            aria-expanded={!collapsed}
+            className="lm-iconbtn lm-rail__toggle"
+          >
+            <Icon name={collapsed ? "chevron-right" : "chevron-left"} size={18} />
+          </button>
+        )}
+      </div>
     </div>
   );
 }

@@ -83,9 +83,8 @@ async function makeAlum(admin: SupabaseClient, email: string, password: string):
  */
 async function openAlumSignIn(page: import("@playwright/test").Page) {
   await page.goto("/login");
-  // The toggle sits outside the <form>; the submit button inside it carries
-  // the same accessible name, so both need scoping.
-  await page.getByText("Already have an account?").getByRole("button", { name: "Sign in" }).click();
+  // The Sign up / Log in switch at the head of the card.
+  await page.getByRole("button", { name: "Log in" }).click();
   await openNonStudentSignIn(page);
 }
 

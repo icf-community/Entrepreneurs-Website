@@ -5,9 +5,8 @@ import {
 } from "@/lib/listings/edits";
 import EditsReview from "./EditsReview";
 import { requireAdminPage } from "@/lib/auth/guard";
-import { ButtonLink } from "@/components/ui/ButtonLink";
 import { PageHead } from "@/components/ui/PageHead";
-import { Icon } from "@/design-system/icons/Icon";
+import { Trail } from "@/components/ui/Trail";
 import { Page } from "@/components/ui/Page";
 
 export default async function AdminListingEditsPage() {
@@ -25,19 +24,14 @@ export default async function AdminListingEditsPage() {
     <Page as="main">
       <PageHead
         className="mb-8"
-        context="Admin · review queue"
+        context={<Trail href="/admin" label="Admin home" />}
         title="Proposed changes"
-        lede={
+        lede={`${items.length} waiting.`}
+        info={
           <>
-            {items.length} waiting. Each of these listings is <em>already live</em> and stays
-            live exactly as published until you approve the change — nothing here is
-            currently hidden from members.
+            Each of these listings is <em>already live</em> and stays live exactly as published until you approve the change — nothing
+            here is currently hidden from members.
           </>
-        }
-        actions={
-          <ButtonLink href="/admin" variant="quiet" size="sm" leading={<Icon name="arrow-left" size={18} />}>
-            Admin home
-          </ButtonLink>
         }
       />
 

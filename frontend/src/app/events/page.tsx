@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import ListingPageShell from "@/components/ListingPageShell";
-import { Skeleton, FilterBarSkeleton, RowListSkeleton } from "@/components/ui/Skeleton";
+import { FilterBarSkeleton, RowListSkeleton } from "@/components/ui/Skeleton";
 import { requireApprovedUser } from "@/lib/auth/guard";
 import { markedIds } from "@/lib/data/activity";
 import { listApprovedEvents, type FoundryEvent } from "@/lib/data/events";
@@ -40,13 +40,7 @@ export default async function EventsPage({
       isAdmin={isAdmin}
       justSubmitted={justSubmitted}
       submittedKind="event"
-      eyebrow="Events"
       title="Upcoming Foundry events"
-      summary={
-        <Suspense fallback={<Skeleton className="h-5 w-40" />}>
-          <EventCount data={data} />
-        </Suspense>
-      }
       cta={{ href: "/events/new", label: "Post an event →" }}
     >
       <Suspense
@@ -74,11 +68,6 @@ async function loadEvents(supabase: Db, userId: string, isAdmin: boolean): Promi
     markedIds(supabase, "event", "going"),
   ]);
   return { items, goingIds };
-}
-
-async function EventCount({ data }: { data: Promise<EventsData> }) {
-  const { items } = await data;
-  return <>{items.length} upcoming event{items.length === 1 ? "" : "s"}.</>;
 }
 
 async function EventList({ data }: { data: Promise<EventsData> }) {

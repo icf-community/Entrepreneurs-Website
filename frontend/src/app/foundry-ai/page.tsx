@@ -38,7 +38,7 @@ export default async function FoundryAiPage({
   return (
     <AppShell active="foundryAi" name={displayName} isAdmin={isAdmin}>
       <Page>
-        <PageHead className="mb-8" context="Foundry AI" title={enabled ? "Search the network" : "Coming soon"} />
+        <PageHead className="mb-8" title={enabled ? "Search the network" : "Foundry AI"} />
         {enabled ? (
           <FoundryAiClient
             state={state}

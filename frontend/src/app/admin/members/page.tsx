@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { Skeleton, FilterBarSkeleton, TableSkeleton } from "@/components/ui/Skeleton";
+import { FilterBarSkeleton, TableSkeleton } from "@/components/ui/Skeleton";
 import {
   adminMemberPage,
   ADMIN_MEMBERS_PAGE_SIZE,
@@ -55,19 +55,10 @@ export default async function AdminCommunityPage({
 
   return (
     <Page as="main">
-      {/* The total streams in inside the lede; PageHead takes a block lede
-          when it is not a plain sentence, so the skeleton <div> is safe here. */}
+      {/* No total under the title: the filter row counts the members ("32", or "5 of 32" once filtered). */}
       <AdminPageHeader
-        eyebrow="Admin · member directory"
         title="All members"
-        description={
-          <>
-            <Suspense fallback={<Skeleton className="h-3 w-16 inline-block align-middle" />}>
-              <MemberTotal data={data} />
-            </Suspense>{" "}
-            Filter by role, status, course, year, interests, or skills. Deletion is permanent and notifies the user by email.
-          </>
-        }
+        info="Filter by role, status, course, year, interests, or skills. Deletion is permanent and notifies the user by email."
       />
 
       <Suspense
@@ -82,11 +73,6 @@ export default async function AdminCommunityPage({
       </Suspense>
     </Page>
   );
-}
-
-async function MemberTotal({ data }: { data: Promise<AdminMemberPage> }) {
-  const { facets } = await data;
-  return <>{facets.total} total.</>;
 }
 
 async function MemberTable({

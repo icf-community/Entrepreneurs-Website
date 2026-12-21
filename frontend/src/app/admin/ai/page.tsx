@@ -29,9 +29,8 @@ export default async function AdminAiPage() {
   return (
     <Page as="main">
       <AdminPageHeader
-        eyebrow="Admin"
         title="AI"
-        description="Health and limits for Foundry AI. Totals only; nothing here shows a member's searches."
+        info="Health and limits for Foundry AI. Totals only; nothing here shows a member's searches."
       />
       <AiAdminClient
         overview={overview as unknown as AiOverview}

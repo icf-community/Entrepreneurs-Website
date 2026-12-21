@@ -23,12 +23,9 @@ import { EducationForm } from "@/components/forms/EducationForm";
 import AiSettingsCard from "./AiSettingsCard";
 import { SettingsColumn, SettingsSection } from "./SettingsSection";
 import { Page } from "@/components/ui/Page";
+import { ThemeChoice } from "@/components/ui/ThemeChoice";
 
 export const metadata: Metadata = { title: "Settings" };
-
-// In a phone's half-width cell a label may wrap but never overflow, and the arrow (decoration) makes way for the words.
-const HEAD_LINK = "max-sm:whitespace-normal max-sm:px-3 max-sm:text-center";
-const HEAD_ARROW = "max-sm:hidden";
 
 // Fetches the settings page's cascading, approval-gated data (connections,
 // education, AI settings only load once we know the member is approved, and
@@ -89,33 +86,27 @@ export default async function SettingsPage() {
     >
       <Page>
         <PageHead
-          context="Settings"
-          title="Account & profile"
+          title="Settings"
           actions={
-            // Four equal cells that never leave one alone: two by two until the head has room for all four across (xl, where it is about
-            // 900 px wide). Edit your profile is the page's one cream action; the section buttons below are ghost.
-            <div className="grid w-full min-w-0 grid-cols-2 gap-3 xl:grid-cols-4">
-              <ButtonLink href="/profile" size="sm" className={HEAD_LINK}>
-                Edit your profile
-                <Icon name="arrow-right" size={16} className={HEAD_ARROW} />
-              </ButtonLink>
-              <ButtonLink href="/my-submissions" variant="ghost" size="sm" className={HEAD_LINK}>
-                Your submissions
-                <Icon name="arrow-right" size={16} className={HEAD_ARROW} />
-              </ButtonLink>
-              <ButtonLink href="/my-bookmarks" variant="ghost" size="sm" className={HEAD_LINK}>
-                Saved opportunities
-                <Icon name="arrow-right" size={16} className={HEAD_ARROW} />
-              </ButtonLink>
-              <ButtonLink href="/contact" variant="ghost" size="sm" className={HEAD_LINK}>
+            // The page's own two ways out: your public profile (its one cream action) and the team. Your submissions and saved
+            // opportunities are in the rail and on Opportunities, so they are not offered here a second time.
+            <>
+              <ButtonLink href="/contact" variant="ghost" size="md">
                 Contact the team
-                <Icon name="arrow-right" size={16} className={HEAD_ARROW} />
               </ButtonLink>
-            </div>
+              <ButtonLink href="/profile" size="md">
+                Edit your profile
+                <Icon name="arrow-right" size={16} />
+              </ButtonLink>
+            </>
           }
         />
 
         <SettingsColumn className="mt-8">
+          <SettingsSection id="appearance" title="Appearance" description="Remembered on this browser.">
+            <ThemeChoice />
+          </SettingsSection>
+
           {connectionSettings && (
             <ConnectionSettings
               emailsEnabled={connectionSettings.connection_emails_enabled}

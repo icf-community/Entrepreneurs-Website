@@ -75,7 +75,6 @@ export default function IdeaForgePage() {
       <main id="main-content" tabIndex={-1} className="flex-1">
         <Page width="page" align="center">
           <PageHead
-            context="Imperial Entrepreneurs"
             title="IdeaForge"
             lede="Our flagship, fully student-led pre-seed incubator. Build a startup from scratch over one term, with mentors, workshops and founder talks, then pitch to investors at Demo Day. No experience required."
           />

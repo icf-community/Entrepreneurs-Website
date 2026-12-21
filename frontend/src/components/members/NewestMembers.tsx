@@ -23,10 +23,7 @@ export default function NewestMembers({ newest }: { newest: DirectoryMember[] })
   return (
     <>
       {newest.length > 0 && (
-        <Section
-          title="Some of our newest members…"
-          actions={<span className="data text-small text-text-muted">{newest.length} just joined</span>}
-        >
+        <Section title="Newest members">
           <div className="lm-tiles">
             {newest.map((m) => <MemberCard key={m.id} member={m} dense onClick={() => setOpenMember(m)} />)}
           </div>

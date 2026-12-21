@@ -9,7 +9,7 @@ export default function Loading() {
   return (
     <AppShell active="settings">
       <Page width="narrow">
-        <PageHeaderSkeleton />
+        <PageHeaderSkeleton context lede />
         <div className="mt-8">
           <FormSkeleton fields={4} />
         </div>

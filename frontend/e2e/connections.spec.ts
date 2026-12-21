@@ -107,10 +107,11 @@ async function clearQueuedMail(to: string): Promise<void> {
 // ─── Per-row control names ──────────────────────────────────────────
 //
 // The row controls are labelled with WHO they act on, not just what they
-// do. A full page of connections renders 48 cards × Remove/Block/Report,
-// and "Remove" forty-eight times is not a list of controls — so the
-// accessible name carries the member and the visible text stays short
-// enough to fit under a card.
+// do. A full page of connections renders 48 cards, and "Remove" forty-eight
+// times is not a list of controls — so the accessible name carries the
+// member and the visible text stays short enough to fit under a card. A
+// card's Report, Remove and Block are in one menu, and the menu's button
+// carries the member ("Actions for Ada Lovelace").
 //
 // These helpers exist so the selectors assert that contract rather than
 // working around it: `name: "Decline"` would pass on a button labelled
@@ -118,9 +119,14 @@ async function clearQueuedMail(to: string): Promise<void> {
 type Who = { firstName: string; surname: string };
 const acceptFrom  = (w: Who) => new RegExp(`^Accept the request from ${w.firstName} ${w.surname}$`);
 const declineFrom = (w: Who) => new RegExp(`^Decline the request from ${w.firstName} ${w.surname}$`);
-const removeWith  = (w: Who) => new RegExp(`^Remove your connection with ${w.firstName} ${w.surname}$`);
-const withdrawTo  = (w: Who) => new RegExp(`^Withdraw your request to ${w.firstName} ${w.surname}$`);
-const reportOf    = (w: Who) => new RegExp(`^Report ${w.firstName} ${w.surname}$`);
+const withdrawTo  = (w: Who) => new RegExp(`^Withdraw request to ${w.firstName} ${w.surname}$`);
+const actionsFor  = (w: Who) => new RegExp(`^Actions for ${w.firstName} ${w.surname}$`);
+
+/** Choose one of a connection card's commands: open the member's menu, then the item. */
+async function cardAction(page: Page, w: Who, item: RegExp): Promise<void> {
+  await page.getByRole("button", { name: actionsFor(w) }).first().click();
+  await page.getByRole("menuitem", { name: item }).click();
+}
 
 /** Open the member dialog for a named member from /members. */
 async function openMemberDialog(page: Page, surname: string): Promise<void> {
@@ -213,7 +219,7 @@ test("the full round trip: request → pending → accept → both see an addres
   expect(await queuedMail(B.email)).toHaveLength(0);
 
   // ── Remove is mutual ──────────────────────────────────────────────
-  await pageA.getByRole("button", { name: removeWith(B) }).first().click();
+  await cardAction(pageA, B, /^Remove connection$/);
   const confirm = pageA.getByRole("dialog");
   await expect(confirm).toBeVisible();
   await confirm.getByRole("button", { name: /remove connection/i }).click();
@@ -563,7 +569,7 @@ test("a report reaches the admin queue, and resolving it emails the reporter", a
 
   // ── B reports A ───────────────────────────────────────────────────
   await pageB.goto("/connections");
-  await pageB.getByRole("button", { name: reportOf(A) }).first().click();
+  await cardAction(pageB, A, /^Report$/);
   const report = pageB.getByRole("dialog");
   await expect(report).toBeVisible();
   await report.getByLabel(/reason/i).selectOption({ index: 1 });
@@ -652,7 +658,7 @@ test("an admin who is a party to a report sees the conflict-of-interest notice",
     await expect(accept).toBeHidden();
 
     await pageA.goto("/connections");
-    await pageA.getByRole("button", { name: reportOf(admin) }).first().click();
+    await cardAction(pageA, admin, /^Report$/);
     const report = pageA.getByRole("dialog");
     await expect(report).toBeVisible();
     await report.getByLabel(/reason/i).selectOption({ index: 1 });

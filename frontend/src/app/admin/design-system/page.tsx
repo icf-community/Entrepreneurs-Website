@@ -7,6 +7,7 @@ import { Entry } from "@/components/ui/Entry";
 import { Page } from "@/components/ui/Page";
 import { Panel } from "@/components/ui/Panel";
 import { Section } from "@/components/ui/Section";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Trail } from "@/components/ui/Trail";
 import { Icon } from "@/design-system/icons/Icon";
 import { Lockup } from "@/design-system/logo/Lockup";
@@ -46,7 +47,13 @@ function Swatch({ cls, name, role }: { cls: string; name: string; role: string }
 function Sections() {
   return (
     <>
-      <Section rule id="lights" title={titleOf("lights")} description="Everything else is a role built from these. Components name a role (bg-bg-card, text-text-muted, border-border-strong), never a hue.">
+      <Section
+        rule
+        id="lights"
+        title={titleOf("lights")}
+        description="Everything else is a role built from these. Components name a role (bg-bg-card, text-text-muted, border-border-strong), never a hue. There are two skies: the night, and a day that redefines the same six (switch to see every section in it)."
+        actions={<ThemeToggle />}
+      >
         <div className="grid grid-cols-2 gap-5 sm:grid-cols-3 lg:grid-cols-6">
           <Swatch cls="bg-void" name="void" role="the night" />
           <Swatch cls="bg-ink" name="ink" role="what is read" />
@@ -203,9 +210,8 @@ export default async function DesignSystemPage() {
   return (
     <Page as="main">
       <AdminPageHeader
-        eyebrow="Admin"
         title="Lumen design system"
-        description="Colour is light direction, not decoration: six lights, one curve, a few gestures that all come from the logo."
+        info="Colour is light direction, not decoration: six lights, one curve, a few gestures that all come from the logo."
       />
 
       {/* From 1024 px a list of the sections stands beside the page and stays in view; on a phone it is a "Jump to" select (StyleGuideNav). */}

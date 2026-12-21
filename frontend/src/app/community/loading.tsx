@@ -8,7 +8,7 @@ import { Page } from "@/components/ui/Page";
 // page instead of a shell. Same pattern as members/loading.tsx — see its
 // own comment for why the shell, and the <main> id/tabIndex, matter here.
 //
-// The opening is PageHeaderSkeleton (the rule, context line, title and lede
+// The opening is PageHeaderSkeleton (the rule and the title
 // PageHead draws) in the page's own column, so nothing jumps when the real
 // page streams in.
 export default function Loading() {

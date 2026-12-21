@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BrandLogo } from "@/components/BrandLogo";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 
 // ════════════════════════════════════════════════════════════════════
 // Foundry · the signed-out header (Lumen)
@@ -9,8 +10,8 @@ import { BrandLogo } from "@/components/BrandLogo";
 // stranger, the legal documents and the 404, /pending and /rejected for a member whose account
 // is not open yet, and the bars of /onboarding and /intake, which are this one with a right-hand
 // control of their own (the member is signed in there but has no rail yet). The brand at the left,
-// whatever the page offers at the right (a way home, Sign out, Skip for now), a hairline under
-// it. It draws no background of its own: the atmosphere shows through, as it does everywhere else.
+// whatever the page offers at the right (a way home, Sign out, Skip for now) and the theme switch,
+// a hairline under it. It draws no background of its own: the atmosphere shows through, as it does everywhere else.
 //
 // The brand follows the signed-in app: from a tablet up it is the lockup with the product
 // name beside it; on a phone it is the roundel alone, 48 px, because the lockup and the
@@ -34,7 +35,10 @@ export function PublicHeader({ children, sticky = false }: { children?: ReactNod
         <Link href="/" className="shrink-0 no-underline">
           <BrandLogo size="xs" />
         </Link>
-        {children ? <div className="flex items-center gap-3">{children}</div> : null}
+        <div className="flex items-center gap-3">
+          {children}
+          <ThemeToggle />
+        </div>
       </div>
     </header>
   );

@@ -14,7 +14,7 @@ The owner likes the existing design and does not want it disturbed. **Reuse what
 
 ## The idea, in five lines
 
-- Foundry is a **night with six lights** (void, ink, star, sun, warm, cool). Colour is *direction*, not decoration. Dark only.
+- Foundry is a **night with six lights** (void, ink, star, sun, warm, cool). Colour is *direction*, not decoration. Two skies from the same roles: the night, and a day (paper, the night as ink and as the one action); a page never knows which it is under.
 - **Cream (`sun`) is the one action and the focus ring.** **Amber (`warm`) is light itself** (glow, chosen, lit) and never an action fill. **At most one lit thing per view.**
 - **Funnel Display** (light, tight) for headings, **Host Grotesk** for everything else. Sentence case, normal tracking, no monospace.
 - Depth is a hairline and a whisper of top light. One soft shadow only for overlays. Warm light only on a lit thing or the thing being pointed at.

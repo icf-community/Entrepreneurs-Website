@@ -2,9 +2,8 @@ import { pageParam } from "@/lib/filters/serverParams";
 import { adminReportsPage, REPORTS_PAGE_SIZE } from "@/lib/data/posts";
 import ReportsClient from "./ReportsClient";
 import { requireAdminPage } from "@/lib/auth/guard";
-import { ButtonLink } from "@/components/ui/ButtonLink";
 import { PageHead } from "@/components/ui/PageHead";
-import { Icon } from "@/design-system/icons/Icon";
+import { Trail } from "@/components/ui/Trail";
 import { Page } from "@/components/ui/Page";
 
 // ════════════════════════════════════════════════════════════════════
@@ -44,14 +43,9 @@ export default async function AdminReportsPage({
     <Page as="main">
       <PageHead
         className="mb-8"
-        context="Admin · reported posts"
+        context={<Trail href="/admin" label="Admin home" />}
         title="Reported posts"
-        lede="Members report posts from the Community feed. Resolving a report emails the reporter with the outcome, whichever way it goes. Reports are kept for 12 months."
-        actions={
-          <ButtonLink href="/admin" variant="quiet" size="sm" leading={<Icon name="arrow-left" size={18} />}>
-            Admin home
-          </ButtonLink>
-        }
+        info="Members report posts from the Community feed. Resolving a report emails the reporter with the outcome, whichever way it goes. Reports are kept for 12 months."
       />
 
       <ReportsClient

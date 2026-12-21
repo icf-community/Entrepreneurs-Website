@@ -21,7 +21,7 @@ import { newestMembers } from "@/lib/data/directory";
 import { newestEvents } from "@/lib/data/events";
 import { newestOpportunities } from "@/lib/data/opportunities";
 import { newestVcs } from "@/lib/data/vcs";
-import { formatDate, formatDateTime } from "@/lib/dates";
+import { formatDate, formatDateTime, formatMonthYearShort, formatTime, londonDayKey } from "@/lib/dates";
 import { Page } from "@/components/ui/Page";
 import { STACK_TRAILING } from "../entryTrailing";
 
@@ -99,7 +99,7 @@ export default async function HomePage() {
   return (
     <AppShell active="home" name={fullName || name}>
       <Page>
-        <PageHead context="Hello," title={name} className="mb-8" />
+        <PageHead title={`Hello, ${name}`} className="mb-8" />
 
         <div className="lm-sections">
           {hasPrompts && (
@@ -117,11 +117,7 @@ export default async function HomePage() {
             <Newest data={members} />
           </Suspense>
 
-          <Section
-            title="Events"
-            description="Foundry gatherings and member meetups"
-            actions={<ViewAll href="/events" label="Events" />}
-          >
+          <Section title="Events" actions={<ViewAll href="/events" label="Events" />}>
             <Suspense fallback={<EventsSkeleton />}>
               <Events data={events} />
             </Suspense>
@@ -132,7 +128,6 @@ export default async function HomePage() {
             <Section
               className="xl:row-span-2 xl:grid-rows-subgrid"
               title="Opportunities"
-              description="Roles, projects and introductions shared by members"
               actions={<ViewAll href="/opportunities" label="Opportunities" />}
             >
               <Suspense fallback={<RowsSkeleton />}>
@@ -143,7 +138,6 @@ export default async function HomePage() {
             <Section
               className="xl:row-span-2 xl:grid-rows-subgrid"
               title="VCs and Grants"
-              description="Funding routes open to Foundry founders"
               actions={<ViewAll href="/vcs" label="VCs and Grants" />}
             >
               <Suspense fallback={<RowsSkeleton />}>
@@ -173,16 +167,12 @@ function ConnectionRequestsCard({ count }: { count: number }) {
         <Disc lit>
           <Icon name="connections" size={20} />
         </Disc>
-        <div className="min-w-0">
-          <p className="font-display text-lead text-text-primary">
-            {count === 1
-              ? "Someone wants to connect with you"
-              : `${count} people want to connect with you`}
-          </p>
-          <p className="mt-0.5 text-small text-text-secondary">
-            Accepting means you each see the other&apos;s email address.
-          </p>
-        </div>
+        {/* what accepting shares is said where you accept (/connections) */}
+        <p className="min-w-0 font-display text-lead text-text-primary">
+          {count === 1
+            ? "Someone wants to connect with you"
+            : `${count} people want to connect with you`}
+        </p>
       </div>
       <ButtonLink href="/connections?tab=pending" size="md">
         Review {count === 1 ? "it" : "them"}
@@ -192,13 +182,31 @@ function ConnectionRequestsCard({ count }: { count: number }) {
   );
 }
 
-/** The way through to the full listing: a quiet control at the head of its section. */
+/** The way through to the full listing: a quiet control at the head of its section. The section's title says what "all" is; a screen reader hears it. */
 function ViewAll({ href, label }: { href: string; label: string }) {
   return (
-    <ButtonLink href={href} variant="ghost" size="sm">
-      View all {label}
+    <ButtonLink href={href} variant="quiet" size="sm">
+      View all<span className="sr-only"> {label}</span>
       <Icon name="arrow-right" size={16} />
     </ButtonLink>
+  );
+}
+
+/** An event's day as a desk calendar shows it: the date large, the month and the time beside it. A screen reader hears the one full date. */
+function DayMark({ at }: { at: string }) {
+  const [year, month, day] = londonDayKey(at).split("-").map(Number);
+  if (!Number.isFinite(day)) return <p className="data text-small text-text-muted">{formatDateTime(at)}</p>;
+  return (
+    <p className="flex items-center gap-3.5">
+      <span className="sr-only">{formatDateTime(at)}</span>
+      <span aria-hidden="true" className="data font-display text-display font-light leading-none text-text-primary">
+        {day}
+      </span>
+      <span aria-hidden="true" className="grid text-small leading-snug text-text-secondary">
+        <span>{formatMonthYearShort(year, month)}</span>
+        <span className="data text-text-muted">{formatDateTime(at).split(", ")[0]} · {formatTime(at)}</span>
+      </span>
+    </p>
   );
 }
 
@@ -277,27 +285,25 @@ async function Events({ data }: { data: ReturnType<typeof newestEvents> }) {
         i === 0 ? (
           <li key={e.id} className="sm:col-span-2 xl:col-span-1 xl:row-span-2">
             <Panel interactive className="relative flex h-full min-h-44 flex-col justify-between gap-8 p-6 sm:p-7">
-              <div className="grid gap-3">
-                <div className="flex flex-wrap items-center gap-3">
-                  <Disc size="sm">
-                    <Icon name="events" size={18} />
-                  </Disc>
-                  {e.isSocietyEvent && <Badge tone="lit">Society event</Badge>}
-                </div>
-                <p className="data text-small text-text-muted">{formatDateTime(e.eventAt)}</p>
+              {/* the room the newest event is given holds its day, large, like a page of a desk calendar; the title and the place sit at the foot */}
+              <div className="flex items-start justify-between gap-4">
+                <DayMark at={e.eventAt} />
+                {e.isSocietyEvent && <Badge tone="lit">Society event</Badge>}
+              </div>
+              <div className="grid gap-2">
                 <Link
                   href={`/events/${e.id}`}
                   className="font-display text-title text-text-primary no-underline after:absolute after:inset-0 after:content-['']"
                 >
                   {e.title}
                 </Link>
+                {e.location ? (
+                  <p className="flex items-center gap-2 text-body text-text-secondary">
+                    <Icon name="pin" size={16} className="shrink-0 text-text-muted" />
+                    {e.location}
+                  </p>
+                ) : null}
               </div>
-              {e.location ? (
-                <p className="flex items-center gap-2 text-body text-text-secondary">
-                  <Icon name="pin" size={16} className="shrink-0 text-text-muted" />
-                  {e.location}
-                </p>
-              ) : null}
             </Panel>
           </li>
         ) : (

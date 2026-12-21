@@ -74,19 +74,19 @@
   }
 
   .lm-btn[data-variant="primary"] {
-    background: var(--color-sun);
-    color: var(--color-void);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
     font-weight: 650;
     box-shadow: var(--shadow-button);
   }
   @media (hover: hover) {
-    .lm-btn[data-variant="primary"]:hover:not(:disabled) { background: color-mix(in oklab, var(--color-sun) 70%, var(--color-star)); }
+    .lm-btn[data-variant="primary"]:hover:not(:disabled) { background: var(--color-accent-hover); }
   }
   /* the page's one lit action: a hairline of warm light round it and a pool of it underneath */
   .lm-btn[data-lit] { box-shadow: var(--shadow-button), var(--shadow-lit); }
 
   .lm-btn[data-variant="ghost"] {
-    background: var(--color-tint-2);
+    background: var(--color-control);
     border-color: var(--color-border-strong);
     color: var(--color-text-primary);
   }
@@ -101,7 +101,7 @@
   }
 
   .lm-btn[data-variant="dangerGhost"] {
-    background: var(--color-tint-2);
+    background: var(--color-control);
     border-color: var(--color-border-strong);
     color: var(--color-text-secondary);
   }
@@ -128,7 +128,7 @@
     flex: none;
     border: 1px solid var(--color-border-strong);
     border-radius: 50%;
-    background: var(--color-tint-1);
+    background: var(--color-field);
     color: var(--color-text-secondary);
     cursor: pointer;
     transition: color var(--duration-fast) var(--ease-out), border-color var(--duration-fast) var(--ease-out), background-color var(--duration-fast) var(--ease-out);
@@ -137,6 +137,22 @@
     .lm-iconbtn:hover:not(:disabled) { color: var(--color-text-primary); border-color: var(--color-lit-line); background: var(--color-tint-3); }
   }
   .lm-iconbtn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  /* ── Theme switch (ThemeToggle): the sky it would take you to. The sun and the moon share one box and turn over each other: the one leaving
+        turns away and shrinks into the ring, the one arriving turns in from the other side. Transform and opacity only. ─────────────────── */
+  .lm-theme svg { overflow: visible; }
+  .lm-theme__sun, .lm-theme__moon {
+    transform-box: view-box;
+    transform-origin: 12px 12px;
+    transition: transform var(--duration-slow) var(--ease-out), opacity var(--duration-base) var(--ease-out);
+  }
+  .lm-theme[data-sky="dark"] .lm-theme__moon,
+  .lm-theme[data-sky="light"] .lm-theme__sun { opacity: 0; transform: rotate(-90deg) scale(0.55); }
+  .lm-theme[data-sky="light"] .lm-theme__moon { transform: rotate(0deg); }
+  @media (hover: hover) {
+    .lm-theme[data-sky="dark"]:hover .lm-theme__sun { transform: rotate(45deg); }
+    .lm-theme[data-sky="light"]:hover .lm-theme__moon { transform: rotate(-14deg); }
+  }
 
   /* ── Orbit glyph: a ring with one body in orbit. It leads a lit button and stands in for a spinner. ─────────── */
   .lm-orbit { width: 22px; height: 22px; flex: none; display: block; overflow: visible; }
@@ -150,7 +166,7 @@
     background: var(--color-bg-card);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-xl);
-    box-shadow: inset 0 1px 0 color-mix(in oklab, var(--color-ink) 4%, transparent);
+    box-shadow: inset 0 1px 0 var(--color-highlight), var(--shadow-rest);
   }
   .lm-panel[data-tone="inset"]  { background: var(--color-bg-secondary); border-color: var(--color-border-subtle); box-shadow: none; }
   .lm-panel[data-tone="plain"]  { background: transparent; border-color: transparent; box-shadow: none; }
@@ -333,6 +349,10 @@
     .lm-pagehead__context a:hover { color: var(--color-text-primary); text-decoration: underline; text-underline-offset: 3px; }
   }
   .lm-pagehead__title { font-family: var(--font-display); font-weight: 300; font-size: var(--text-display); line-height: var(--text-display--line-height); letter-spacing: var(--tracking-display); color: var(--color-text-primary); margin: 0; text-wrap: balance; }
+  /* a title with an "i" after it: the title runs inline, so the button follows its last word on whatever line that is */
+  .lm-pagehead__titleline { font-size: var(--text-display); line-height: var(--text-display--line-height); text-wrap: balance; }
+  .lm-pagehead__titleline > .lm-pagehead__title { display: inline; }
+  .lm-pagehead__titleline .lm-infotip { margin-inline-start: 12px; vertical-align: 0.12em; }
   .lm-pagehead__lede { max-width: 46ch; margin: 0; color: var(--color-text-secondary); font-size: var(--text-body); line-height: 1.5; text-wrap: pretty; }   /* a <div> when the lede is rich, which the base p rule misses */
   /* The actions sit level with the title, not with the foot of the lede (a lede of three lines would drop them a hundred pixels below the title), and
      the title gives way before they do: it wraps at 22rem rather than letting the actions fall under it as the window narrows. */

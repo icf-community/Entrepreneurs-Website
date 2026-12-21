@@ -20,17 +20,37 @@ body { background-color: transparent; }
   pointer-events: none;
   /* the two breaths are sized in px, not rem: the root is 125 % (base.css), and the artifact's 62 × 40 and 54 × 46 rem were drawn at 16 px */
   --lm-glow: 7%;
+  --lm-breath: 6%;
   background-image:
     radial-gradient(992px 640px at 12% -10%, color-mix(in oklab, var(--color-warm) var(--lm-glow), transparent), transparent 70%),
-    radial-gradient(864px 736px at 104% 108%, color-mix(in oklab, var(--color-cool) 6%, transparent), transparent 70%),
-    var(--lm-dust-a),
-    var(--lm-dust-b);
-  background-size: auto, auto, 380px 380px, 610px 610px;
-  background-position: 0 0, 0 0, 0 0, 150px 95px;
-  background-repeat: no-repeat, no-repeat, repeat, repeat;
+    radial-gradient(864px 736px at 104% 108%, color-mix(in oklab, var(--color-cool) var(--lm-breath), transparent), transparent 70%);
+  background-repeat: no-repeat;
 }
+/* The dust: the two tiles are alpha only (their own fill is ignored), so the dust takes its colour from the sky it is in, and the day can print it
+   fainter than the night shows it. */
+.atmosphere::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--color-dust);
+  opacity: var(--lm-dust, 1);
+  -webkit-mask-image: var(--lm-dust-a), var(--lm-dust-b);
+  mask-image: var(--lm-dust-a), var(--lm-dust-b);
+  -webkit-mask-size: 380px 380px, 610px 610px;
+  mask-size: 380px 380px, 610px 610px;
+  -webkit-mask-position: 0 0, 150px 95px;
+  mask-position: 0 0, 150px 95px;
+  -webkit-mask-repeat: repeat;
+  mask-repeat: repeat;
+  -webkit-mask-composite: source-over;
+  mask-composite: add;
+}
+
+/* By day the sun is higher and warmer on the paper, the cold breath is the sky's own blue, and the dust is a faint print of the stars. */
+:root[data-theme="light"] .atmosphere { --lm-glow: 13%; --lm-breath: 9%; --lm-dust: 0.32; }
 
 /* On a phone the same glow covers most of the screen, so it is dimmed: the night stays the night, and a bar drawn over it does not seam. */
 @media (max-width: 40rem) {
   .atmosphere { --lm-glow: 4%; }
+  :root[data-theme="light"] .atmosphere { --lm-glow: 9%; }
 }

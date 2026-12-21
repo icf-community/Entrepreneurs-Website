@@ -126,14 +126,15 @@ export function TableSkeleton({ rows = 8, className = "" }: { rows?: number; cla
   );
 }
 
-/** A page's opening: the context line, the title and the lede, drawn to the size PageHead sets them at. */
-export function PageHeaderSkeleton({ className = "" }: { className?: string }) {
+/** A page's opening, drawn to the size PageHead sets it at: the title, and the context line (a child page's trail) and the lede where
+ *  the page has them, so nothing moves when it arrives. */
+export function PageHeaderSkeleton({ context = false, lede = false, className = "" }: { context?: boolean; lede?: boolean; className?: string }) {
   return (
     <div className={`lm-skel-head mb-8 ${className}`}>
-      <div className="lm-skel-head__context"><Skeleton className="h-3 w-24" /></div>
+      {context && <div className="lm-skel-head__context"><Skeleton className="h-3 w-24" /></div>}
       <div className="grid grid-cols-1 gap-3">
         <Skeleton className="lm-skel--title w-[22rem] max-w-full" />
-        <Skeleton className="h-4 w-full max-w-[24rem]" />
+        {lede && <Skeleton className="h-4 w-full max-w-[24rem]" />}
       </div>
     </div>
   );

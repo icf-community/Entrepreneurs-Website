@@ -9,7 +9,7 @@ export default function Loading() {
   return (
     <AppShell active="settings">
       <Page>
-        <PageHeaderSkeleton />
+        <PageHeaderSkeleton context lede />
         <div className="mt-8">
           <div className="grid gap-x-12 gap-y-6 border-t border-border-subtle py-9 xl:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
             <div className="grid content-start gap-3">
