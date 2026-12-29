@@ -27,6 +27,8 @@
     }
     .wl__head { align-self: end; }
     .wl__body { align-self: start; }
+    /* on a wide screen the plate stays in view while the form scrolls past it */
+    .wl__plate { align-self: start; position: sticky; top: clamp(24px, 12vh, 120px); }
   }
 
   /* Solid type with weight: no thin display, no small grey captions. */
@@ -64,24 +66,53 @@
   .wl__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 8px; }
 
   /* ── The plate ── */
-  .wl-plate { position: relative; width: 100%; max-width: 40rem; margin-inline: auto; }
+  /* The plate is an object in space: it leans back a little and turns towards the pointer (CastPlate sets --wl-rx/--wl-ry), with a sheen
+     where the light lands (--wl-sx/--wl-sy). Without a fine pointer, or with reduced motion, it rests at the lean. */
+  .wl-plate {
+    --wl-rx: 0deg;
+    --wl-ry: 0deg;
+    --wl-sx: 30%;
+    --wl-sy: 25%;
+    position: relative;
+    width: 100%;
+    max-width: 40rem;
+    margin-inline: auto;
+    perspective: 1400px;
+  }
+  .wl-plate__tilt {
+    position: relative;
+    transform-style: preserve-3d;
+    transform: rotateX(calc(9deg + var(--wl-rx))) rotateY(calc(-6deg + var(--wl-ry)));
+    transition: transform 600ms var(--ease-out);
+  }
   .wl-plate svg { display: block; width: 100%; height: auto; overflow: visible; }
+  /* the sheen covers the plate's face (the plate is 24..696 of 720 across, 64..460 of 488 down) */
+  .wl-plate__sheen {
+    position: absolute;
+    inset: 13.1% 3.33% 5.7% 3.33%;
+    border-radius: 4.5% / 7.6%;
+    pointer-events: none;
+    background: radial-gradient(60% 70% at var(--wl-sx) var(--wl-sy), color-mix(in oklab, var(--color-holo-cream) 34%, transparent), transparent 70%);
+    mix-blend-mode: soft-light;
+  }
   .wl-plate__light { lighting-color: var(--color-metal-hi); }
-  .wl-plate__shade { flood-color: var(--color-iron-deep); flood-opacity: 0.95; }
+  .wl-plate__shade { flood-color: var(--color-recess-deep); flood-opacity: 0.95; }
   .wl-plate__catch { flood-color: var(--color-iron-hi); flood-opacity: 0.7; }
   .wl-plate__ground { fill: var(--color-iron-deep); opacity: 0.9; }
   .wl-plate__sprue { fill: var(--color-iron-deep); }
 
   /* the hologram: bright enough to read in the empty mould, stepping back once a name is in front of it */
-  .wl-plate__holo { opacity: 0.62; transition: opacity var(--duration-settle) var(--ease-out); }
+  .wl-plate__holo { opacity: 0.85; transition: opacity var(--duration-settle) var(--ease-out); }
   .wl-plate__holo-halo { opacity: 0.28; }
   .wl-plate__holo-foil { opacity: 0.9; }
-  .wl-plate:is([data-state="molten"], [data-state="cast"]) .wl-plate__holo { opacity: 0.32; }
+  .wl-plate:is([data-state="molten"], [data-state="cast"]) .wl-plate__holo { opacity: 0.4; }
+  /* by day the plate casts a lighter shadow on paper */
+  :root[data-theme="light"] .wl-plate__ground { opacity: 0.45; }
 
   .wl-plate__name text { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; }
   .wl-plate__measure { visibility: hidden; }
   .wl-plate__measure text { font-family: var(--font-display); font-weight: 700; letter-spacing: -0.02em; }
-  .wl-plate__ghost { fill: var(--color-iron); }
+  .wl-plate__ghost { fill: var(--color-ghost); }
 
   /* molten while there is a name and they have not joined; set metal once they have */
   .wl-plate__molten { opacity: 1; transition: opacity 2.8s var(--ease-in-out) 0.25s; }
@@ -113,6 +144,7 @@
 
   @media (prefers-reduced-motion: reduce) {
     .wl-plate__flow, .wl-plate__body, .wl-plate__spark { animation: none !important; }
+    .wl-plate__tilt { transition: none; }
     /* the global rule shortens durations but keeps delays, and the cooling has one: set the letters at once */
     .wl-plate__molten, .wl-plate__cast, .wl-plate__spill, .wl-plate__splash, .wl-plate__stream { transition: none !important; }
     .wl-plate__spark { opacity: 0; }

@@ -120,6 +120,13 @@
   --color-molten-core: oklch(0.97 0.07 95);    /* white heat */
   --color-molten:      oklch(0.8 0.16 62);     /* the pour */
   --color-molten-deep: oklch(0.62 0.19 40);    /* its cooler underside */
+  --color-recess:      oklch(0.21 0.007 55);   /* the recess the name pours into: dark by day too, or molten metal would not glow */
+  --color-recess-deep: oklch(0.1 0.006 50);
+  --color-holo-cold:   oklch(0.84 0.08 225);   /* the hologram's foil: a cold, a cream and an amber, the same by day and night */
+  --color-holo-cream:  oklch(0.96 0.05 92);
+  --color-holo-amber:  oklch(0.83 0.14 68);
+  --color-ghost:       oklch(0.38 0.009 60);   /* the empty mould's "Your name", pressed into the recess */
+  --color-mask:        oklch(1 0 0);           /* white for SVG masks (a mask reads luminance), never painted */
 
   /* ── 8. Type. Two faces: Funnel Display for headings (light, tight), Host Grotesk for everything else. Both come from
         next/font in layout.tsx, so they are self-hosted. ──────────────────────────────────────────────────────────── */
@@ -258,6 +265,12 @@
   --color-on-warm:      var(--color-star);
   --color-on-accent:    var(--color-void);
   --color-selection:    color-mix(in oklab, var(--color-warm) 42%, var(--color-void));
+
+  /* the cast plate by day: brushed steel round the same dark recess, so the pour still glows */
+  --color-iron-hi:   oklch(0.93 0.006 80);
+  --color-iron:      oklch(0.76 0.008 75);
+  --color-iron-lo:   oklch(0.58 0.009 70);
+  --color-iron-deep: oklch(0.32 0.01 60);
   --color-on-selection: var(--color-star);
   --color-dust:         oklch(0.45 0.04 255);
   --color-field:        var(--color-bg-card);
