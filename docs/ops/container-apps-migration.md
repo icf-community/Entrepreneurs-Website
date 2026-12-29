@@ -1,13 +1,13 @@
 # The gateway and the worker on Azure Container Apps
 
-**Status, 2026-12-17**
+**Status, 2026-12-29**
 
 | Part | State |
 |---|---|
 | CV/GitHub worker | **Moved.** `foundry-worker-app` does the work; the three VM units are disabled |
 | AI executor | Pulls from the Azure registry, at half its old size. It had been down since 2026-12-13, when its GitHub pull token expired |
-| Upload gateway | **Built and tested, no traffic yet.** The VM serves until DNS moves (section 4) |
-| VMs | `foundry-gateway` serving; `foundry-worker` idle, kept for rollback until section 5 |
+| Upload gateway | **Moved.** DNS points `api` at the Container Apps environment (section 4) |
+| VMs | Both deallocated, kept for rollback. Delete them on or after 2027-01-05 (section 5) |
 
 ## 1. What and why
 
@@ -79,12 +79,16 @@ only when jobs wait: a second job that arrives while one runs starts a replica w
 - **Certificate.** The VM's Cloudflare origin certificate (`*.imperialentrepreneurs.com`, to 2041) is in
   `foundry-gw-kv` as `cf-origin` and attached to the environment.
 
-**Not checked yet:** traffic through Cloudflare to the new gateway (section 4), and CI deploying to the new
-apps (the first run of the workflows after this merges).
+Traffic through Cloudflare to the new gateway was checked on 2026-12-29 (section 4).
 
-## 4. Move the gateway's DNS (what is left)
+## 4. Move the gateway's DNS (done 2026-12-29)
 
-Needs DNS access to `imperialentrepreneurs.com` in Cloudflare. About 30 minutes, at a quiet time.
+Before the switch, the same steps were run on a temporary hostname (`api-next`) and `smoke-gateway.py`
+passed through Cloudflare; it passed again on `api` straight after. The temporary hostname and its records
+are gone. Keep the `asuid.api` TXT record. The old `api` address, for rollback, is the gateway VM's public
+IP: `az network public-ip show -g foundry-rg -n foundry-gatewayPublicIP --query ipAddress -o tsv`.
+
+The steps, for reference:
 
 1. **Prove ownership.** Add `TXT asuid.api`, DNS only, with the verification id:
    `az containerapp show -g foundry-rg -n foundry-gateway-app --query properties.customDomainVerificationId -o tsv`
@@ -135,8 +139,8 @@ relies on). Rename the two `-aca` workflows. Rewrite the README's VM sections an
 
 ## 6. Day to day
 
-- **Deploy:** the worker on every push to `main` that touches `server/`; the gateway by hand until section
-  4. Each workflow ends by confirming the revision that is running.
+- **Deploy:** the worker on every push to `main` that touches `server/`; the gateway on every push that
+  touches `server/` or `infra/edge/`. Each workflow ends by confirming the revision that is running.
 - **Logs:** `az containerapp logs show -g foundry-rg -n <app> --container gateway|edge|worker --follow true`,
   or Log Analytics (`ContainerAppConsoleLogs_CL`).
 - **Bad deploy:** `az containerapp revision list -g foundry-rg -n <app> -o table`, then activate the previous
