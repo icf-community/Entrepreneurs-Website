@@ -85,6 +85,7 @@ export function CastPlate({
   const state = cast ? "cast" : first || last ? "molten" : "empty";
 
   const svgRef = useRef<SVGSVGElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const m1 = useRef<SVGTextElement>(null);
   const m2 = useRef<SVGTextElement>(null);
   const s1 = useFittedSize(first, m1);
@@ -100,11 +101,20 @@ export function CastPlate({
     let frame = 0;
     let px = 0;
     let py = 0;
+    const root = rootRef.current;
     const apply = () => {
       frame = 0;
       const r = svg.getBoundingClientRect();
       const dx = px - (r.left + r.width / 2);
       const dy = py - (r.top + r.height / 2);
+      // the plate turns a little towards the pointer (at most 9° either way) and its sheen slides to where the light falls
+      const clamp = (v: number) => Math.max(-1, Math.min(1, v));
+      const nx = clamp(dx / (r.width * 0.9));
+      const ny = clamp(dy / (r.height * 1.2));
+      root?.style.setProperty("--wl-ry", `${(nx * 9).toFixed(2)}deg`);
+      root?.style.setProperty("--wl-rx", `${(-ny * 7).toFixed(2)}deg`);
+      root?.style.setProperty("--wl-sx", `${(50 + nx * 45).toFixed(1)}%`);
+      root?.style.setProperty("--wl-sy", `${(40 + ny * 40).toFixed(1)}%`);
       const azimuth = (Math.atan2(dy, dx) * 180) / Math.PI;
       const elevation = Math.max(24, 62 - Math.hypot(dx, dy) / 24);
       lights.forEach((l) => {
@@ -143,7 +153,8 @@ export function CastPlate({
     );
 
   return (
-    <div className={`wl-plate ${className}`} data-state={state} data-pouring={(pouring && !cast) || undefined} aria-hidden="true">
+    <div ref={rootRef} className={`wl-plate ${className}`} data-state={state} data-pouring={(pouring && !cast) || undefined} aria-hidden="true">
+      <div className="wl-plate__tilt">
       <svg ref={svgRef} viewBox={`0 0 ${W} ${H}`} focusable="false">
         <defs>
           <linearGradient id="wl-iron" x1="0" y1="0" x2="1" y2="1">
@@ -151,9 +162,13 @@ export function CastPlate({
             <stop offset="0.38" style={{ stopColor: "var(--color-iron)" }} />
             <stop offset="1" style={{ stopColor: "var(--color-iron-lo)" }} />
           </linearGradient>
-          <linearGradient id="wl-recess" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0.2" style={{ stopColor: "var(--color-iron-lo)" }} />
+          <linearGradient id="wl-slab" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0.7" style={{ stopColor: "var(--color-iron-lo)" }} />
             <stop offset="1" style={{ stopColor: "var(--color-iron-deep)" }} />
+          </linearGradient>
+          <linearGradient id="wl-recess" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0.2" style={{ stopColor: "var(--color-recess)" }} />
+            <stop offset="1" style={{ stopColor: "var(--color-recess-deep)" }} />
           </linearGradient>
           <linearGradient id="wl-molten" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0.1" style={{ stopColor: "var(--color-molten-core)" }} />
@@ -181,14 +196,14 @@ export function CastPlate({
           </linearGradient>
           {/* the hologram: a foil of the cold light, cream and amber, cut into scan lines */}
           <linearGradient id="wl-holo" x1="0" y1="0" x2="1" y2="1" gradientTransform="rotate(-80 0.5 0.5)">
-            <stop offset="0" style={{ stopColor: "var(--color-cool)" }} />
-            <stop offset="0.3" style={{ stopColor: "var(--color-sun)" }} />
-            <stop offset="0.5" style={{ stopColor: "var(--color-warm)" }} />
-            <stop offset="0.72" style={{ stopColor: "var(--color-cool)" }} />
-            <stop offset="1" style={{ stopColor: "var(--color-sun)" }} />
+            <stop offset="0" style={{ stopColor: "var(--color-holo-cold)" }} />
+            <stop offset="0.3" style={{ stopColor: "var(--color-holo-cream)" }} />
+            <stop offset="0.5" style={{ stopColor: "var(--color-holo-amber)" }} />
+            <stop offset="0.72" style={{ stopColor: "var(--color-holo-cold)" }} />
+            <stop offset="1" style={{ stopColor: "var(--color-holo-cream)" }} />
           </linearGradient>
           <pattern id="wl-scan" width="8" height="5" patternUnits="userSpaceOnUse">
-            <rect x="0" y="0" width="8" height="3" style={{ fill: "var(--color-star)" }} />
+            <rect x="0" y="0" width="8" height="3" style={{ fill: "var(--color-mask)" }} />
           </pattern>
           <mask id="wl-scan-mask" maskUnits="userSpaceOnUse" x={RECESS.x} y={RECESS.y} width={RECESS.w} height={RECESS.h}>
             <rect x={RECESS.x} y={RECESS.y} width={RECESS.w} height={RECESS.h} fill="url(#wl-scan)" />
@@ -198,8 +213,8 @@ export function CastPlate({
           </pattern>
           {/* the stream comes out of the dark above: fully there only as it nears the plate */}
           <linearGradient id="wl-fade" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" style={{ stopColor: "var(--color-star)", stopOpacity: 0 }} />
-            <stop offset="0.55" style={{ stopColor: "var(--color-star)", stopOpacity: 1 }} />
+            <stop offset="0" style={{ stopColor: "var(--color-mask)", stopOpacity: 0 }} />
+            <stop offset="0.55" style={{ stopColor: "var(--color-mask)", stopOpacity: 1 }} />
           </linearGradient>
           <mask id="wl-stream-mask" maskUnits="userSpaceOnUse" x={W / 2 - 40} y="-40" width="80" height="140">
             <rect x={W / 2 - 40} y="0" width="80" height="84" fill="url(#wl-fade)" />
@@ -270,6 +285,8 @@ export function CastPlate({
         <ellipse className="wl-plate__ground" cx={W / 2} cy={PLATE.y + PLATE.h + 10} rx={PLATE.w / 2 - 20} ry="12" filter="url(#wl-ground)" />
 
         <g className="wl-plate__body">
+          {/* the plate's thickness: its lower edge, seen because the plate leans back */}
+          <rect className="wl-plate__slab" x={PLATE.x} y={PLATE.y + 12} width={PLATE.w} height={PLATE.h} rx={PLATE.r} fill="url(#wl-slab)" />
           <rect x={PLATE.x} y={PLATE.y} width={PLATE.w} height={PLATE.h} rx={PLATE.r} fill="url(#wl-iron)" filter="url(#wl-bevel)" />
           <rect x={RECESS.x} y={RECESS.y} width={RECESS.w} height={RECESS.h} rx={RECESS.r} fill="url(#wl-recess)" filter="url(#wl-sunk)" />
           <rect className="wl-plate__spill" x={RECESS.x} y={RECESS.y} width={RECESS.w} height={RECESS.h} rx={RECESS.r} fill="url(#wl-spill)" />
@@ -335,6 +352,9 @@ export function CastPlate({
           })}
         </g>
       </svg>
+      {/* the light on the plate's face, sliding with the pointer: a soft sheen laid over the metal (see waitlist.css) */}
+      <span className="wl-plate__sheen" />
+      </div>
     </div>
   );
 }
