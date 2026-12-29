@@ -3,7 +3,7 @@ import { turnstileConfigured } from "@/lib/turnstileConfig";
 import { isImperialEmail } from "@/lib/auth/imperialEmail";
 import { verifyOtpServerSide } from "@/lib/auth/verifyOtpGate";
 import type { createClient } from "@/lib/supabase/client";
-import { friendlyVerifyError } from "./authErrorText";
+import { friendlySendCodeError, friendlyVerifyError } from "./authErrorText";
 import type { Mode } from "./loginTypes";
 import { signupConsentRecord } from "@/lib/legal";
 
@@ -89,7 +89,7 @@ export function useStudentAuth(p: Params) {
         captchaToken: p.turnstileToken || undefined,
       },
     });
-    return { error: otpError ? otpError.message : null, tokenSpent: true };
+    return { error: otpError ? friendlySendCodeError(otpError.message) : null, tokenSpent: true };
   };
 
   const handleStudentSubmit = async (e: React.FormEvent) => {
