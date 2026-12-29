@@ -1,14 +1,9 @@
 name: Deploy gateway (Container Apps)
 
 # Ships server/ and infra/edge/ to the gateway's Container App, which
-# infra/azure/provision-containerapps.sh creates. This is the replacement for
-# deploy-gateway.yml (the VM); the move is described in
-# docs/ops/container-apps-migration.md.
-#
-# MANUAL-ONLY UNTIL CUTOVER. The VM keeps serving, and its workflow keeps
-# deploying on push, until DNS moves. Then that workflow loses its push trigger
-# and this one gets it: branches [main], paths server/**, infra/edge/** and
-# this file.
+# infra/azure/provision-containerapps.sh creates. It replaced
+# deploy-gateway.yml (the VM) when DNS moved on 2026-12-29; the move is
+# described in docs/ops/container-apps-migration.md.
 #
 # Same federated Azure login as the VM workflows, so no stored credential. What
 # changes is what it asks Azure to do. Instead of running a script on the VM
@@ -27,6 +22,14 @@ name: Deploy gateway (Container Apps)
 # that container, and the second revision it would cost, alone.
 
 on:
+  push:
+    branches: [main]
+    # The gateway changes rarely. Without this filter every frontend commit
+    # would rebuild and restart it for nothing.
+    paths:
+      - 'server/**'
+      - 'infra/edge/**'
+      - '.github/workflows/deploy-gateway-aca.yml'
   workflow_dispatch:
 
 concurrency:

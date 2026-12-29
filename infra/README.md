@@ -115,9 +115,13 @@ ticket and desynchronise the gateway from Vercel until somebody noticed.
 
 ## Auto-deploy
 
+The gateway moved to Azure Container Apps on 2026-12-29, and
+`.github/workflows/deploy-gateway-aca.yml` now deploys it on push to `main`
+(see `docs/ops/container-apps-migration.md`). The rest of this section describes
+the VM workflow, kept for rollback until the VM is deleted.
+
 `.github/workflows/deploy-gateway.yml` ships `server/**` and `infra/vm/**`
-changes to the VM automatically on push to `main` (or via manual
-`workflow_dispatch`) — runs the gateway tests, builds and pushes a SHA-tagged
+to the VM, by manual `workflow_dispatch` only. It runs the gateway tests, builds and pushes a SHA-tagged
 image to GHCR, then signs in to Azure via OIDC federation (no stored secret —
 see the `foundry-gateway-deploy` app registration in `production-runbook.md`)
 and asks the Azure control plane (`az vm run-command`) to run

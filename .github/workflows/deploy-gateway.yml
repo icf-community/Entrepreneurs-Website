@@ -1,6 +1,8 @@
 name: Deploy gateway
 
-# Ships server/ to the Azure VM when it changes on main.
+# Ships server/ to the gateway's Azure VM. MANUAL-ONLY since the gateway moved
+# to Container Apps (deploy-gateway-aca.yml, December 2026): it is kept for
+# rollback and goes when the VM does (docs/ops/container-apps-migration.md).
 #
 # WHY THIS DOES NOT USE SSH.
 # The obvious pipeline is appleboy/ssh-action with a private key in a repo
@@ -19,14 +21,6 @@ name: Deploy gateway
 # and the NSG is untouched.
 
 on:
-  push:
-    branches: [main]
-    # The gateway is one small service that changes rarely. Without this
-    # filter every frontend commit would rebuild and restart it for nothing.
-    paths:
-      - 'server/**'
-      - 'infra/vm/**'
-      - '.github/workflows/deploy-gateway.yml'
   workflow_dispatch:
 
 # Never let two deploys race each other on the VM; never cancel one that's
