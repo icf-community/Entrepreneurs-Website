@@ -21,3 +21,10 @@ export function friendlyVerifyError(raw: string): string {
   if (e.includes("rate") || e.includes("too many")) return "Too many attempts. Please wait a moment and try again.";
   return "We couldn't verify that code. Please try again.";
 }
+
+// Asking for a sign-in code with an email nobody has joined under makes Supabase
+// answer "Signups not allowed for otp". Everything else is passed through.
+export function friendlySendCodeError(raw: string): string {
+  if (raw.toLowerCase().includes("signups not allowed")) return "We couldn't send a code to that email. New here? Choose Sign up.";
+  return raw;
+}

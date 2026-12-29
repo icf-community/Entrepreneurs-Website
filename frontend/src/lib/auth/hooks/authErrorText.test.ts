@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { friendlyAuthError, friendlyVerifyError } from "./authErrorText";
+import { friendlyAuthError, friendlySendCodeError, friendlyVerifyError } from "./authErrorText";
 
 // friendlyAuthError/friendlyVerifyError exist specifically to stop a raw
 // ?error= query param — attacker-controllable — from being rendered
@@ -48,5 +48,16 @@ describe("friendlyVerifyError", () => {
 
   it("falls back to a generic message for unrecognised error text", () => {
     expect(friendlyVerifyError("boom")).toBe("We couldn't verify that code. Please try again.");
+  });
+});
+
+describe("friendlySendCodeError", () => {
+  it("points an email with no account at Sign up", () => {
+    expect(friendlySendCodeError("Signups not allowed for otp")).toMatch(/choose sign up/i);
+  });
+
+  it("passes other send errors through, so their detail is not lost", () => {
+    const wait = "For security purposes, you can only request this after 52 seconds.";
+    expect(friendlySendCodeError(wait)).toBe(wait);
   });
 });
