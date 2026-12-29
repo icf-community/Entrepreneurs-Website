@@ -10,7 +10,7 @@ export const metadata = {
   title: "Privacy Policy · Foundry",
 };
 
-const LAST_UPDATED = "12 November 2026";
+const LAST_UPDATED = "29 December 2026";
 
 // The policy is written in three parts (below, then assembled at the foot), so no one component has to hold all of its sections.
 // The words are unchanged; only where the sections are written has moved.
@@ -107,6 +107,20 @@ const WHO_AND_WHY = (
             </p>
           </Section>
 
+          <Section title="2d. The waiting list">
+            <p>
+              Before Foundry opens to everyone, you can join a waiting list at{" "}
+              <Link href="/waitlist" className="text-accent underline underline-offset-[3px] hover:text-accent-light">/waitlist</Link>{" "}
+              without creating an account. We ask for your first name, surname and Imperial email address, and record the
+              sentence you agreed to and when.
+            </p>
+            <ul className="list-disc pl-5 space-y-1 mt-2">
+              <li>We use it for one thing: to email you from Imperial Entrepreneurs when Foundry opens. We do not add you to any other mailing list, and joining the waiting list does not create a Foundry account; you sign up yourself when it opens.</li>
+              <li>Only our admins can see the list. It is not shared with anyone else.</li>
+              <li>You can ask to be taken off it at any time by writing to <strong>contact@imperialentrepreneurs.com</strong>.</li>
+            </ul>
+          </Section>
+
           <Section title="3. How we use your data, and our lawful basis">
             <p>Under the UK GDPR we must have a lawful basis for each use of your data:</p>
             <ul className="list-disc pl-5 space-y-1.5 mt-2">
@@ -114,6 +128,7 @@ const WHO_AND_WHY = (
               <li><strong>Storing a profile photo or a CV you upload</strong> — your consent. Both are optional and skippable, and reading your CV to suggest skills needs a separate consent tick, unticked by default.</li>
               <li><strong>Exchanging your email address when you connect with a member</strong> — your consent, given by sending a request or by accepting one, and withdrawable by removing the connection. See section 7a.</li>
               <li><strong>Sending you service / transactional emails</strong> (sign-in and password reset, decisions on your application and listings, account and content notices, a summary of connection requests waiting for you, and replies when you contact us) — necessary to perform our contract with you and our legitimate interest in operating the platform. You can turn the connection summary off in Settings.</li>
+              <li><strong>Emailing you when Foundry opens, if you joined the waiting list</strong> — your consent, given by ticking the box on the waiting list form, and withdrawable at any time by asking us to take you off it. See section 2d.</li>
               <li><strong>Reading your CV, connecting GitHub, and being findable through Foundry AI</strong> — your consent, given by the separate choices described in sections 2a, 2b and 2c, each withdrawable at any time. Matching jobs to your own profile is part of the service you asked for (contract).</li>
               <li><strong>Keeping the platform secure</strong> (anti-bot challenges, rate limiting, abuse prevention, and a security record of changes to your sign-in email) — our legitimate interest in protecting members and the service.</li>
               <li><strong>Handling reports, removing content and enforcing our Terms</strong> (including the records described in section 8) — our legitimate interest in keeping members safe, and our legal duties under the Online Safety Act 2023 where content may be illegal.</li>
@@ -266,6 +281,7 @@ const KEEPING_AND_RIGHTS = (
               <li><strong>Email changes — as long as your account.</strong> When you change your sign-in email we record the old address, the new address and the time, as a security record, and delete it with your account.</li>
               <li><strong>Which listings you view or click — as long as your account.</strong> We record which opportunities, events and grants you open or click through, to understand how much interest each listing gets, and delete it with your account.</li>
               <li><strong>Admin actions — 6 years.</strong> When an admin approves, rejects, removes or edits something, we log what was done and by whom, for accountability, and delete each entry after 6 years, the period in which a legal claim about a decision could be brought. If that admin deletes their account sooner, their identity is removed and the entry stays.</li>
+              <li><strong>The waiting list — until Foundry opens.</strong> We keep your entry until we have sent the email telling you Foundry is open, and then delete the list. If you ask to be taken off it sooner, we delete your entry when you ask.</li>
               <li><strong>Your age confirmation and Terms acceptance — as long as your account.</strong></li>
               <li><strong>Messages to our contact and appeals addresses — until the end of the academic year after the matter is closed,</strong> unless they are needed for a dispute that is still live.</li>
               <li><strong>Error reports and analytics — the provider&rsquo;s standard retention period for our plan.</strong> Error reports in Sentry and analytics events in PostHog are deleted on the provider&rsquo;s schedule; neither holds your name or email address.</li>
