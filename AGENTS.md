@@ -28,6 +28,17 @@ If the script can't reach GitHub, ask the user to allow it network access and ru
 - **Deleting:** ask the user before you delete code, files, data or cloud resources, even when the task calls for it. Say exactly what would go.
 - **Stopping part-way:** post progress, and `release` the task if nobody is carrying on with it.
 
+## Writing code
+
+- **Ask** when the request could mean two things, and say so if there's a simpler way.
+- **Keep it small:** build what was asked and nothing extra. Every changed line should trace back to the task. Match the style around it, and mention unrelated problems instead of fixing them.
+- **Prove it:** for a bug, write a test that fails, then make it pass. Before you say something is done, run the checks and report what they printed.
+  In `frontend/` (pnpm only): `pnpm lint`, `pnpm typecheck`, `pnpm test`, and `scripts/e2e-local.sh <spec>` for browser tests. In `server/`: `pytest -q`.
+- **Frontend code:** read [frontend/AGENTS.md](frontend/AGENTS.md) first. This version of Next.js isn't the one you know.
+- **Anything people see:** follow [the Lumen design guide](.claude/skills/lumen-design/SKILL.md), including the words on the page.
+- **Database changes:** add a new migration and never edit an old one. To change a function, start from its newest migration.
+- **The live site:** never run tests or scripts against it. `frontend/.env.local` can hold live keys, and `e2e-local.sh` keeps them out. Only the owner applies migrations or changes live settings.
+
 ## Pull requests
 
 Every pull request description needs this section. CI won't let it merge otherwise.
