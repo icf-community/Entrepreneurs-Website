@@ -42,6 +42,13 @@ test("a missing or empty section is refused", async () => {
   assert.equal((await check("## Board\n\nTask:\nContext:\nNew tasks:\n")).length, 3);
 });
 
+test("text a reviewer can't see doesn't count", async () => {
+  await rejects(`<!-- never closed\n\n${board("closes #42")}`, /no "## Board" section/);
+  await rejects(board("closes #42", "docs/context/waiting-list.md", "<!-- none -->"), /list the tasks/);
+  assert.ok(!parseBoard(board("closes #42", "<!<!-- x -->-- hidden")).context.includes("<!--"));
+  assert.deepEqual(await check(board("closes #42 <!-- a note -->")), []);
+});
+
 test("an empty field does not swallow the next line", () => {
   const parsed = parseBoard("## Board\n\nTask:\nContext: docs/context/waiting-list.md\nNew tasks:\n");
   assert.equal(parsed.task, "");

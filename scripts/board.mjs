@@ -155,12 +155,27 @@ export function tick(body, positions) {
   return next;
 }
 
+// What a reader sees: GitHub hides HTML comments, and everything after one that
+// is never closed. The space keeps the text either side from joining into a new
+// comment.
+function visible(text) {
+  let seen = "";
+  for (let from = 0; ;) {
+    const open = text.indexOf("<!--", from);
+    if (open < 0) return seen + text.slice(from);
+    seen += `${text.slice(from, open)} `;
+    const close = text.indexOf("-->", open + 4);
+    if (close < 0) return seen;
+    from = close + 3;
+  }
+}
+
 /**
  * The `## Board` section of a pull request. Only that section is read, so the
  * words "Context:" or "Task:" elsewhere in a description mean nothing.
  */
 export function parseBoard(body) {
-  const text = (body ?? "").replace(/\r/g, "").replace(/<!--[\s\S]*?-->/g, "");
+  const text = visible((body ?? "").replace(/\r/g, ""));
   const section = /^##[ \t]+Board[ \t]*$([\s\S]*?)(?=^#{1,2}[ \t]|(?![\s\S]))/im.exec(text)?.[1];
   if (section === undefined) return null;
   const field = (name) =>
