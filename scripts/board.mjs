@@ -512,7 +512,7 @@ async function checkPr(number) {
     return { state: issue.state, isPullRequest: Boolean(issue.pull_request), body: issue.body, project: issue.pull_request ? null : await projectOf(n) };
   });
   const report = problems.length
-    ? `This pull request isn't ready for the board:\n\n${problems.map((problem) => `- ${problem}`).join("\n")}\n\nEdit the description and this check runs again. It should contain:\n\n${EXAMPLE}\n\nThe rules are in AGENTS.md.`
+    ? `This pull request isn't ready for the board:\n\n${problems.map((problem) => `- ${problem}`).join("\n")}\n\nEditing the description runs this check again. Ticking a task's checklist doesn't, so re-run the check after that. The description should contain:\n\n${EXAMPLE}\n\nThe rules are in AGENTS.md.`
     : "The board section is complete.";
   console.log(report);
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${report}\n`);
