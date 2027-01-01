@@ -4,7 +4,7 @@
 //
 //   Board issue  ->  project issues  ->  task issues  ->  replies are progress
 //
-// REST only, through `gh api`. Claude's cloud sessions refuse GraphQL, which is
+// REST only, through `gh api`. Some cloud sessions refuse GraphQL, which is
 // what `gh issue` and `gh pr` use, so those commands work on a laptop and fail
 // there. Nothing here needs installing beyond Node and the GitHub CLI.
 //
@@ -52,7 +52,12 @@ function gh(args, input) {
         return reject(new BoardError("The GitHub CLI isn't installed. Get it from https://cli.github.com, then run `gh auth login`."));
       }
       if (/gh auth login|authentication/i.test(stderr)) {
-        return reject(new BoardError("You aren't signed in to GitHub. Run `gh auth login`."));
+        return reject(new BoardError("You aren't signed in to GitHub. Run `gh auth login`. If you already have, a sandbox may be hiding it: ask the user to let this command run outside the sandbox."));
+      }
+      // No status means GitHub never answered. Most coding agents run commands
+      // in a sandbox with no network until the user allows it.
+      if (stderr && !/HTTP \d{3}/.test(stderr)) {
+        return reject(new BoardError(`GitHub couldn't be reached. If you're a coding agent, your sandbox is probably blocking the network: ask the user to allow it for this command, then run it again. (${stderr.trim().split("\n")[0]})`));
       }
       const failure = new BoardError(`GitHub said: ${stderr.trim() || error.message}`);
       failure.status = Number(/HTTP (\d{3})/.exec(stderr)?.[1]) || null;

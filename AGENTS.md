@@ -2,7 +2,7 @@
 
 These rules are for every coding agent, whoever is running it. People follow them too.
 
-Work is tracked on one board, kept in GitHub issues. The **board** lists **projects**, each project lists **tasks**, and the replies on a task are its **progress**. Use `node scripts/board.mjs` for all of it. Don't use `gh issue` or `gh pr`: they fail in Claude's cloud sessions.
+Work is tracked on one board, kept in GitHub issues. The **board** lists **projects**, each project lists **tasks**, and the replies on a task are its **progress**. Use `node scripts/board.mjs` for all of it. Don't use `gh issue` or `gh pr`: they fail in some cloud sessions.
 
 ## Starting
 
@@ -13,6 +13,8 @@ Work is tracked on one board, kept in GitHub issues. The **board** lists **proje
    - Questions, reviews and reading don't need a task. Anything that ends in a pull request does.
 3. Run `node scripts/board.mjs show <task>`, then read the project's context file before the code.
 4. Run `node scripts/board.mjs claim <task>`. If a teammate has it, tell the user who and ask before using `--take`.
+
+If the script can't reach GitHub, ask the user to allow it network access and run it again. If that isn't possible, tell them you can't see the board, work from `docs/context/`, and give them the text to post. Don't guess which tasks are free.
 
 ## While you work
 
