@@ -258,7 +258,7 @@ begin
   perform _set_caller(v_new);
   perform public.submit_onboarding(
     p_course        => 'MEng Computing',
-    p_grad_year     => 2028,
+    p_grad_year     => extract(year from now())::int + 1,
     p_linkedin_url  => null,
     p_github_url    => null,
     p_portfolio_url => null
@@ -368,7 +368,8 @@ begin
 end;
 $$;
 
--- 12. Students must pick a future graduation year (>= current_year + 1).
+-- 12. Students may graduate this year or later, never in a past year. This
+--     year has to work: on 1 January it is everyone finishing that summer.
 do $$
 declare
   v_new uuid := gen_random_uuid();
@@ -389,15 +390,53 @@ begin
   begin
     perform public.submit_onboarding(
       p_course        => 'MEng Computing',
-      p_grad_year     => v_cy,          -- not in the future → rejected
+      p_grad_year     => v_cy - 1,      -- already past → rejected
       p_linkedin_url  => null,
       p_github_url    => null,
       p_portfolio_url => null
     );
-    raise exception 'FAIL: student set a non-future graduation year';
+    raise exception 'FAIL: student signed up with a past graduation year';
   exception
     when sqlstate '22023' then null;  -- expected: grad-year bound
   end;
+  perform public.submit_onboarding(
+    p_course        => 'MEng Computing',
+    p_grad_year     => v_cy,
+    p_linkedin_url  => null,
+    p_github_url    => null,
+    p_portfolio_url => null
+  );
+
+  -- The same rule when they edit their profile afterwards.
+  begin
+    perform public.update_profile(
+      p_first_name    => 'St',
+      p_surname       => 'Ud',
+      p_course        => 'MEng Computing',
+      p_grad_year     => v_cy - 1,
+      p_linkedin_url  => null,
+      p_github_url    => null,
+      p_portfolio_url => null
+    , p_expected_version => (public.get_my_profile_edit()->'profile'->>'edit_version')::bigint);
+    raise exception 'FAIL: student saved a past graduation year';
+  exception
+    when sqlstate '22023' then null;  -- expected: grad-year bound
+  end;
+  perform public.update_profile(
+    p_first_name    => 'St',
+    p_surname       => 'Ud',
+    p_course        => 'MEng Computing',
+    p_grad_year     => v_cy,
+    p_linkedin_url  => null,
+    p_github_url    => null,
+    p_portfolio_url => null
+  , p_expected_version => (public.get_my_profile_edit()->'profile'->>'edit_version')::bigint);
+
+  set local role none;
+  if not exists (select 1 from public.profiles
+                  where id = v_new and status = 'approved' and grad_year = v_cy) then
+    raise exception 'FAIL: a student graduating this year was not saved';
+  end if;
   perform set_config('foundry.onboarding_submission', '', true);
 end;
 $$;

@@ -18,11 +18,11 @@ describe("gradYearOptions", () => {
     expect(opts).toEqual([...opts].sort((a, b) => b - a));
   });
 
-  it("student: current year + 1 .. current year + horizon, no past/current years", () => {
+  it("student: current year .. current year + horizon, no past years", () => {
     const opts = gradYearOptions("student", Y);
     expect(opts[0]).toBe(Y + STUDENT_HORIZON);
-    expect(opts.at(-1)).toBe(Y + 1);
-    expect(opts).not.toContain(Y);
+    expect(opts.at(-1)).toBe(Y); // finishing this summer
+    expect(opts).not.toContain(Y - 1);
   });
 });
 
@@ -34,10 +34,10 @@ describe("validateGradYear", () => {
     expect(validateGradYear("alum", GRAD_YEAR_FLOOR - 1, Y)).not.toBeNull();
   });
 
-  it("student: accepts current year + 1, rejects current year and beyond the horizon", () => {
-    expect(validateGradYear("student", Y + 1, Y)).toBeNull();
+  it("student: accepts current year to the horizon, rejects last year and beyond it", () => {
+    expect(validateGradYear("student", Y, Y)).toBeNull();
     expect(validateGradYear("student", Y + STUDENT_HORIZON, Y)).toBeNull();
-    expect(validateGradYear("student", Y, Y)).not.toBeNull();
+    expect(validateGradYear("student", Y - 1, Y)).not.toBeNull();
     expect(validateGradYear("student", Y + STUDENT_HORIZON + 1, Y)).not.toBeNull();
   });
 

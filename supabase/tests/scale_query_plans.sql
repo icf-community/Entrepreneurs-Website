@@ -627,7 +627,7 @@ select set_config('request.jwt.claims',
   json_build_object('sub', :'caller_id', 'role', 'authenticated')::text, true);
 
 explain (analyze, buffers)
-select public.update_profile('Scale', 'Prober', 'Computing', 2027, null, null, null,
+select public.update_profile('Scale', 'Prober', 'Computing', extract(year from now())::int, null, null, null,
   p_expected_version => :before_version);
 
 set local role none;
@@ -646,7 +646,7 @@ select set_config('request.jwt.claims',
   json_build_object('sub', :'caller_id', 'role', 'authenticated')::text, true);
 do $$
 begin
-  perform public.update_profile('Scale', 'Prober', 'Computing', 2027, null, null, null,
+  perform public.update_profile('Scale', 'Prober', 'Computing', extract(year from now())::int, null, null, null,
     p_expected_version => -1);
   raise exception 'expected PT409, got no error';
 exception when sqlstate 'PT409' then
