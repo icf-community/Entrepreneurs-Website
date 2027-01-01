@@ -23,6 +23,7 @@ Work is tracked on one board, kept in GitHub issues. The **board** lists **proje
   `node scripts/board.mjs new --project <project> --title "..." --why "..." --done-when "..."`
 - **New projects:** ask the user first, then use `new-project`.
 - **Plans and decisions:** post them on the task, where the next person can read them: `node scripts/board.mjs reply <task> --file plan.md`
+- **Deleting:** ask the user before you delete code, files, data or cloud resources, even when the task calls for it. Say exactly what would go.
 - **Stopping part-way:** post progress, and `release` the task if nobody is carrying on with it.
 
 ## Pull requests
