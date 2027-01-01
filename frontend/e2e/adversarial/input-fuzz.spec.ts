@@ -140,7 +140,7 @@ test("create_post: boundary and hostile bodies", async () => {
 
 test("update_profile: hostile profile fields", async () => {
   const base = () => ({
-    p_first_name: "Adv", p_surname: "Fuzz", p_course: "MEng Computing", p_grad_year: 2027,
+    p_first_name: "Adv", p_surname: "Fuzz", p_course: "MEng Computing", p_grad_year: new Date().getFullYear(),
     p_linkedin_url: null, p_github_url: null, p_portfolio_url: null, p_preferred_name: null,
     p_bio_focus: null, p_bio_hobbies: null, p_current_focus: null, p_venture_stage: null,
     p_venture_name: null, p_venture_url: null, p_venture_one_liner: null, p_recruiting_status: null,

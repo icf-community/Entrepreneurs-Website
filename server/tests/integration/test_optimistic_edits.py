@@ -14,7 +14,7 @@ def revision(db, table, uid):
 
 def save(db, kind, uid, expected):
     if kind == 'profile':
-        sql = "select public.update_profile('Changed', 'Member', 'Computing', 2028, null, null, null"
+        sql = "select public.update_profile('Changed', 'Member', 'Computing', extract(year from now())::int, null, null, null"
     elif kind == 'event':
         sql = "select public.update_event(%s, 'Edited title', 'Edited description of the event for members.', 'https://lu.ma/x', now()+interval '9 days', 'Huxley','ICF','e@imperial.ac.uk',false"
     elif kind == 'opportunity':

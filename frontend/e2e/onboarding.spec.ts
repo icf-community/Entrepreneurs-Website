@@ -56,7 +56,7 @@ test.describe("onboarding", () => {
   }
 
   async function profile() {
-    const { data } = await adminClient().from("profiles").select("status, course").eq("id", studentId).single();
+    const { data } = await adminClient().from("profiles").select("status, course, grad_year").eq("id", studentId).single();
     return data!;
   }
 
@@ -69,7 +69,9 @@ test.describe("onboarding", () => {
     await expect(page.getByText(/Step 1 of 2/).first()).toBeVisible();
 
     await page.getByLabel(/Course you.re studying/).fill("MEng Computing");
-    await page.getByLabel("Expected graduation year").selectOption({ index: 1 });
+    // Finishing this summer: this year has to be on the list and be accepted.
+    const thisYear = new Date().getFullYear();
+    await page.getByLabel("Expected graduation year").selectOption(String(thisYear));
     await page.getByRole("button", { name: "Continue" }).click();
 
     await expect(page.getByText(/Step 2 of 2/).first()).toBeVisible();
@@ -81,7 +83,7 @@ test.describe("onboarding", () => {
     // The final button is still the one that submits.
     await page.getByRole("button", { name: "Finish onboarding" }).click();
     await expect(page).toHaveURL(/\/(intake|home)$/);
-    expect((await profile()).status).toBe("approved");
+    expect(await profile()).toMatchObject({ status: "approved", grad_year: thisYear });
   });
 
   test("a non-student's Continue advances without a validation bubble on the next step", async ({ page }) => {
