@@ -1,0 +1,37 @@
+name: Task board
+
+# Every pull request names its task, says what happened to that project's
+# context file, and lists any new tasks. This is the one part of the board
+# rules (AGENTS.md) that can't be forgotten: instructions and hooks depend on
+# which agent someone uses and where it runs, and this doesn't.
+
+on:
+  pull_request:
+    # edited, labeled: fixing the description or adding `no-task` is how a
+    # failure gets resolved, and neither pushes a commit.
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled]
+
+permissions:
+  contents: read
+  issues: read
+  pull-requests: read
+
+jobs:
+  check:
+    # Required by the main-protection ruleset under this name.
+    name: Task board
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - run: node --test scripts/board.test.mjs
+
+      - run: node scripts/board.mjs check-pr "$PR"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}

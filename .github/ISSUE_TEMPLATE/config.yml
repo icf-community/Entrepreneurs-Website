@@ -1,0 +1,10 @@
+# Everything on the board has the same shape, so there is no blank option.
+# (People with write access still see one.)
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/icf-community/Entrepreneurs-Website/security/advisories/new
+    about: Issues here are public. Report security problems privately instead.
+  - name: Get help as a member
+    url: https://www.imperialentrepreneurs.com/contact
+    about: For questions about your Foundry account or the site.

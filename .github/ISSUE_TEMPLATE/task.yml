@@ -1,0 +1,28 @@
+name: Task
+description: One piece of work. Start it from its project with "Create sub-issue", so it lands on the board.
+type: Task
+body:
+  - type: markdown
+    attributes:
+      value: This is public. Leave out secrets, members' details and unfixed security problems.
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: What is wrong or missing, and who it affects.
+    validations:
+      required: true
+  - type: textarea
+    id: done-when
+    attributes:
+      label: Done when
+      description: What someone could check to see it is finished. One per line.
+      value: |
+        - [ ] 
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes
+      description: Links, ideas, or where to start.
