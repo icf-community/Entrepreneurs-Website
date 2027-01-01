@@ -77,7 +77,7 @@ export async function newMember(
     .update({
       status: opts.status ?? "approved",
       course: "MEng Computing",
-      grad_year: 2027,
+      grad_year: new Date().getFullYear(),
       ...(opts.intake === false
         ? { intake_deferred_at: new Date().toISOString() }
         : { profile_version: 2, intake_deferred_at: null }),

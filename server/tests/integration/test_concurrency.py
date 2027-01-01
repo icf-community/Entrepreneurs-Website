@@ -670,7 +670,7 @@ def test_a_banned_members_email_does_not_get_instant_approval_after_they_delete_
     def onboard(uid) -> str:
         with psycopg.connect(DSN) as c, c.cursor() as cur:
             _as(cur, uid)
-            cur.execute("select public.submit_onboarding('Computing', %s, null, null, null)", (2030,))
+            cur.execute("select public.submit_onboarding('Computing', extract(year from now())::int, null, null, null)")
         return db.execute("select status::text from public.profiles where id = %s", (uid,)).fetchone()[0]
 
     first = signup()
