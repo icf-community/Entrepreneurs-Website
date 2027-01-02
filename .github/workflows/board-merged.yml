@@ -4,12 +4,12 @@ name: Record merge on the board
 # board even if nobody remembers to post it. GitHub itself closes the task when
 # the description says "closes".
 #
-# pull_request_target, because a pull request from a fork gets a read-only
-# token under pull_request. That is safe here: it checks out main and never the
-# pull request's own code, and only runs once someone has merged it.
+# pull_request, because GitHub blocks pull_request_target on public repositories
+# by default. The catch: a pull request from a fork gets a read-only token, so
+# it is skipped here. After merging one, run `node scripts/board.mjs merged <number>`.
 
 on:
-  pull_request_target:
+  pull_request:
     types: [closed]
 
 permissions:
@@ -20,7 +20,10 @@ permissions:
 jobs:
   record:
     name: Record merge on the board
-    if: github.event.pull_request.merged && github.event.pull_request.base.ref == github.event.repository.default_branch
+    if: >-
+      github.event.pull_request.merged &&
+      github.event.pull_request.base.ref == github.event.repository.default_branch &&
+      github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
