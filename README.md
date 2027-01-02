@@ -8,6 +8,12 @@ approved-members-only.
 Live at [imperialentrepreneurs.com](https://www.imperialentrepreneurs.com).
 Data controller: IC Founders Ltd (Companies House 17171277).
 
+## Working on it
+
+What needs doing, and who is doing it, is on the [task board](https://github.com/icf-community/Entrepreneurs-Website/issues/137).
+[AGENTS.md](AGENTS.md) has the rules for people and coding agents, and
+[docs/context](docs/context/README.md) explains each project.
+
 ## Layout
 
 ```
@@ -18,7 +24,7 @@ supabase/      Migrations, RLS tests, post-deploy checks. The database is
 server/        FastAPI upload gateway. Sanitises member images into Azure
                Blob. Holds no database connection by design.
 infra/         Azure provisioning and deploy scripts for that gateway.
-docs/          Compliance record — ROPA, DPIA screening, incident response.
+docs/          Project context files, the compliance record, audits and runbooks.
 ```
 
 Two things about `frontend/` that surprise people: the middleware entry is

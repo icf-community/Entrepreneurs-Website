@@ -1,3 +1,5 @@
+> Current work is on the [task board](https://github.com/icf-community/Entrepreneurs-Website/issues/137). This older list is kept for reference.
+
 # Outstanding tasks
 
 **As of 2026-08-27 (second pass).** `main` is at `eae85c2`. Working tree holds

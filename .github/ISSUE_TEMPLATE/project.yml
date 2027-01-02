@@ -1,0 +1,25 @@
+name: Project
+description: A feature or area with several tasks. Start it from the board issue with "Create sub-issue".
+body:
+  - type: markdown
+    attributes:
+      value: This is public. Leave out secrets, members' details and unfixed security problems.
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What will be true when this is finished.
+    validations:
+      required: true
+  - type: input
+    id: context
+    attributes:
+      label: Context
+      description: The file that explains this project. The first pull request creates it.
+      placeholder: docs/context/my-project.md
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes

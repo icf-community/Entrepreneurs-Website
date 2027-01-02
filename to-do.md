@@ -1,3 +1,5 @@
+> Current work is on the [task board](https://github.com/icf-community/Entrepreneurs-Website/issues/137). This older list is kept for reference.
+
 Finish the scalability audit, UI/UX audit, security audit (mostly resolved, some minor RPC fixes)
 
 Review the plan for the AI agent feature (Jill only, and connection agent based off interests). Jill has been done, but gonna need to look into connection agents. 

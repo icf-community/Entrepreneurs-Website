@@ -63,10 +63,11 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ## 5. Workflow
 - Enter plan mode for ANY non-trivial task (3+ steps or architectural decisions)
 - If something goes sideways, STOP and re-plan — don't keep pushing
-- Write plan to `tasks/todo.md` with checkable items before implementing
+- Write the plan as a reply on the board task before implementing (see AGENTS.md). `tasks/` is ignored by git, so teammates can't see it
 
 ## 6. Self-Improvement Loop
 - After ANY correction: update `tasks/lessons.md` with the pattern
+- If teammates would hit it too, put it in the project's context file as well
 - Review lessons.md at the start of each session
 
 ## 7. Subagents

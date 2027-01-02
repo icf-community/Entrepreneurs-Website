@@ -220,7 +220,9 @@ async function seedUser(admin: SupabaseClient, user: SeedUser): Promise<string> 
     .update({
       status: user.status ?? "approved",
       course: "MEng Computing",
-      grad_year: user.graduated ? 2024 : 2027,
+      // This year, the earliest a student may pick, so every spec that saves a
+      // profile covers someone finishing this summer.
+      grad_year: user.graduated ? 2024 : new Date().getFullYear(),
       // profile_version 2 is "intake complete", which send_connection_request
       // requires. Version 1 + intake_deferred_at is the default here because
       // that is what the rest of the suite asserts against; only the
